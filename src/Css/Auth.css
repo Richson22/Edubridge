@@ -1,0 +1,480 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+/* ============ Tokens ============ */
+.au-page {
+  --navy: #102a43;
+  --teal: #087e8b;
+  --mint: #20bfa9;
+  --white: #ffffff;
+
+  --navy-60: rgba(16, 42, 67, 0.62);
+  --line: rgba(16, 42, 67, 0.1);
+  --field: #eaf6f5;
+  --grad: linear-gradient(135deg, #087e8b 0%, #20bfa9 100%);
+  --grad-dark: linear-gradient(145deg, #102a43 0%, #0d4a5c 55%, #087e8b 130%);
+
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--navy);
+  background:
+    radial-gradient(600px 400px at 90% -10%, rgba(32, 191, 169, 0.18), transparent 70%),
+    radial-gradient(520px 380px at -10% 110%, rgba(8, 126, 139, 0.16), transparent 70%),
+    #f2faf9;
+  -webkit-font-smoothing: antialiased;
+}
+
+.au-page *,
+.au-page *::before,
+.au-page *::after {
+  box-sizing: border-box;
+}
+
+.au-page h1,
+.au-page h2,
+.au-page p {
+  margin: 0;
+}
+
+.au-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ============ Card (mobile first: stacked) ============ */
+.au-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border-radius: 28px;
+  box-shadow: 0 30px 60px rgba(16, 42, 67, 0.16);
+  overflow: hidden;
+}
+
+/* Overlay panel on top, curved at the bottom */
+.au-overlay {
+  order: 1;
+  background: var(--grad-dark);
+  color: var(--white);
+  text-align: center;
+  padding: 44px 24px 56px;
+  border-radius: 0 0 90px 90px / 0 0 60px 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.au-overlay::before {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  top: -130px;
+  right: -90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(32, 191, 169, 0.45), transparent 68%);
+}
+
+.au-overlay-inner {
+  position: relative;
+  display: grid;
+}
+
+.au-overlay-text {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s;
+}
+
+.au-overlay-text.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.au-overlay h2 {
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.au-overlay p {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.au-ghost-btn {
+  margin-top: 10px;
+  padding: 11px 38px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.au-ghost-btn:hover {
+  background: var(--white);
+  color: var(--navy);
+  transform: translateY(-2px);
+}
+
+/* ============ Form panels ============ */
+.au-form-panel {
+  order: 2;
+  display: none;
+  padding: 28px 24px 34px;
+}
+
+.au-card.is-login .au-form-login,
+.au-card.is-register .au-form-register {
+  display: block;
+  animation: au-fade 0.4s ease both;
+}
+
+@keyframes au-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.au-form {
+  display: grid;
+  gap: 14px;
+}
+
+.au-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--navy-60);
+  transition: color 0.2s ease;
+}
+
+.au-back:hover {
+  color: var(--teal);
+}
+
+.au-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+}
+
+.au-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--grad);
+  box-shadow: 0 6px 14px rgba(8, 126, 139, 0.28);
+}
+
+.au-logo-text {
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.au-logo-text span {
+  color: var(--teal);
+}
+
+.au-form h1 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+
+.au-sub {
+  margin-top: -8px;
+  font-size: 0.92rem;
+  color: var(--navy-60);
+}
+
+/* ============ Fields ============ */
+.au-field {
+  display: grid;
+  gap: 6px;
+}
+
+.au-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.au-field input {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: var(--field);
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.au-field input::placeholder {
+  color: rgba(16, 42, 67, 0.38);
+}
+
+.au-field input:focus {
+  background: var(--white);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(8, 126, 139, 0.12);
+}
+
+.au-input-wrap {
+  position: relative;
+}
+
+.au-input-wrap input {
+  padding-right: 48px;
+}
+
+.au-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--navy-60);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.au-eye:hover {
+  color: var(--teal);
+  background: rgba(8, 126, 139, 0.08);
+}
+
+.au-two {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.au-row-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.au-text-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.au-text-link:hover {
+  text-decoration: underline;
+}
+
+.au-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--navy-60);
+  cursor: pointer;
+}
+
+.au-check input {
+  margin-top: 3px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+}
+
+.au-check a {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.au-check a:hover {
+  text-decoration: underline;
+}
+
+.au-error {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fdecea;
+  border: 1px solid #f6c4be;
+  color: #a6281b;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.au-submit {
+  margin-top: 4px;
+  padding: 15px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--grad);
+  color: var(--white);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(8, 126, 139, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.au-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(8, 126, 139, 0.4);
+}
+
+.au-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ============ Desktop: sliding split card ============ */
+@media (min-width: 860px) {
+  .au-card {
+    display: block;
+    max-width: 960px;
+    height: 640px;
+    border-radius: 32px;
+  }
+
+  .au-form-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 52px;
+    overflow-y: auto;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.45s ease 0.15s, visibility 0.45s ease 0.15s;
+    animation: none !important;
+  }
+
+  .au-form {
+    width: 100%;
+    max-width: 380px;
+    margin: auto;
+  }
+
+  .au-form-login {
+    left: 0;
+  }
+
+  .au-form-register {
+    right: 0;
+  }
+
+  .au-card.is-login .au-form-login,
+  .au-card.is-register .au-form-register {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .au-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: 40px;
+    transition: left 0.6s cubic-bezier(0.7, 0, 0.2, 1),
+      border-radius 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+
+  /* curved inner edge, like the reference */
+  .au-card.is-login .au-overlay {
+    left: 50%;
+    border-radius: 150px 0 0 150px / 50% 0 0 50%;
+  }
+
+  .au-card.is-register .au-overlay {
+    left: 0;
+    border-radius: 0 150px 150px 0 / 0 50% 50% 0;
+  }
+
+  .au-overlay::before {
+    width: 380px;
+    height: 380px;
+    top: -170px;
+    right: -150px;
+  }
+
+  .au-overlay h2 {
+    font-size: 2.1rem;
+  }
+
+  .au-overlay p {
+    font-size: 1rem;
+  }
+
+  /* register form has more fields: two-column rows fit */
+  .au-form-register .au-form {
+    max-width: 400px;
+    gap: 12px;
+  }
+
+  .au-form-register .au-two {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+
+@media (min-width: 860px) and (max-height: 700px) {
+  .au-card {
+    height: auto;
+    min-height: 600px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-overlay,
+  .au-form-panel,
+  .au-overlay-text {
+    transition: none !important;
+  }
+
+  .au-card.is-login .au-form-login,
+  .au-card.is-register .au-form-register {
+    animation: none;
+  }
+}
