@@ -4,6 +4,19 @@ export function getDashboardData() {
   return apiRequest("/api/dashboard");
 }
 
+export function updateServiceRequestDetails(requestId, details) {
+  return apiRequest(`/api/dashboard/requests/${encodeURIComponent(requestId)}`, {
+    method: "PATCH",
+    body: { details },
+  });
+}
+
+export function cancelServiceRequest(requestId) {
+  return apiRequest(`/api/dashboard/requests/${encodeURIComponent(requestId)}/cancel`, {
+    method: "POST",
+  });
+}
+
 export function markAllNotificationsRead() {
   return apiRequest("/api/dashboard/notifications/read-all", { method: "PATCH" });
 }

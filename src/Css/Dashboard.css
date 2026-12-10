@@ -354,6 +354,7 @@
 }
 
 .db-block {
+  min-width: 0;
   padding: 20px;
 }
 
@@ -898,6 +899,8 @@
 }
 
 .db-cell-act {
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-start;
 }
 
@@ -954,6 +957,8 @@
 
 .db-tabs {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 2px;

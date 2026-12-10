@@ -41,8 +41,9 @@ const Ico = ({ n, s = 20 }) => (
 
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
 const sClass = (s) =>
-  ({ Completed: "done", Paid: "done", Pending: "pending", Failed: "rejected", "In Progress": "progress", Rejected: "rejected" }[s] || "progress");
+  ({ Completed: "done", Paid: "done", Credited: "done", Refunded: "rejected", Pending: "pending", Failed: "rejected", "In Progress": "progress", Rejected: "rejected", Cancelled: "rejected" }[s] || "progress");
 const STATUSES = ["In Progress", "Completed", "Rejected"];
+const ORDER_FILTER_STATUSES = [...STATUSES, "Cancelled"];
 
 const Badge = ({ status }) => <span className={`ad-badge ad-badge-${sClass(status)}`}>{status}</span>;
 
@@ -68,8 +69,12 @@ function OrderRows({ items, compact, studentOf, onOpen }) {
           <div className="ad-cell" data-label="Amount">{naira(order.amount)}</div>
           <div className="ad-cell" data-label="Status"><Badge status={order.status} /></div>
           <div className="ad-cell ad-cell-act">
-            <button className="ad-btn ad-btn-sm ad-btn-outline" onClick={() => onOpen(order)}>
-              {compact ? "View" : "Manage"}
+            <button
+              className="ad-btn ad-btn-sm ad-btn-outline"
+              disabled={order.status === "Cancelled"}
+              onClick={() => onOpen(order)}
+            >
+              {order.status === "Cancelled" ? "Cancelled" : compact ? "View" : "Manage"}
             </button>
           </div>
         </div>
@@ -384,7 +389,7 @@ export default function Admin({
             <h3>Order status</h3>
           </div>
           <ul className="ad-breakdown">
-            {STATUSES.map((s) => {
+            {ORDER_FILTER_STATUSES.map((s) => {
               const n = orders.filter((o) => o.status === s).length;
               return (
                 <li key={s}>
@@ -413,7 +418,7 @@ export default function Admin({
       <div className="ad-toolbar">
         {Search("Search by order, service or student…")}
         <div className="ad-tabs">
-          {["All", ...STATUSES].map((s) => (
+          {["All", ...ORDER_FILTER_STATUSES].map((s) => (
             <button key={s} className={statusFilter === s ? "is-active" : ""} onClick={() => setStatusFilter(s)}>{s}</button>
           ))}
         </div>

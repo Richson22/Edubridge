@@ -3,11 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import "../Css/Dashboard.css";
 import {
   createComplaint as createComplaintRequest,
+  cancelServiceRequest,
   downloadRequestDocument,
   getDashboardData,
   initializePayment,
   markAllNotificationsRead,
   payForServiceFromWallet,
+  updateServiceRequestDetails,
   verifyPayment,
 } from "../api/payments.js";
 import SupportChat from "../Components/SupportChat.jsx";
@@ -143,14 +145,23 @@ const notificationTime = (value) => {
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 };
 const statusClass = (s) =>
-  ({ Completed: "done", "In Progress": "progress", "Pending Payment": "pending", Rejected: "rejected" }[s] || "progress");
+  ({ Completed: "done", "In Progress": "progress", "Pending Payment": "pending", Rejected: "rejected", Cancelled: "rejected" }[s] || "progress");
 
 /* =====================================================================
    SMALL PIECES
    ===================================================================== */
 const Badge = ({ status }) => <span className={`db-badge db-badge-${statusClass(status)}`}>{status}</span>;
 
-function RequestRow({ r, onDownload, onComplain, hasDoc }) {
+function RequestRow({
+  r,
+  onDownload,
+  onComplain,
+  onEdit,
+  onCancel,
+  hasDoc,
+  allowRequestActions = false,
+  actionBusy = false,
+}) {
   return (
     <div className="db-row">
       <div className="db-cell db-cell-main">
@@ -162,6 +173,16 @@ function RequestRow({ r, onDownload, onComplain, hasDoc }) {
       <div className="db-cell" data-label="Amount">{naira(r.amount)}</div>
       <div className="db-cell" data-label="Status"><Badge status={r.status} /></div>
       <div className="db-cell db-cell-act">
+        {allowRequestActions && r.status === "In Progress" && (
+          <>
+            <button className="db-btn db-btn-sm db-btn-outline" disabled={actionBusy} onClick={() => onEdit(r)}>
+              Edit details
+            </button>
+            <button className="db-btn db-btn-sm db-btn-outline" disabled={actionBusy} onClick={() => onCancel(r)}>
+              {actionBusy ? "Cancelling…" : "Cancel request"}
+            </button>
+          </>
+        )}
         {r.status === "Completed" && hasDoc && (
           <button className="db-btn db-btn-sm db-btn-outline" onClick={() => onDownload(r)}>
             <Ico n="download" s={15} /> Download
@@ -179,7 +200,16 @@ function RequestRow({ r, onDownload, onComplain, hasDoc }) {
   );
 }
 
-function RequestTable({ items, onDownload, onComplain, docs }) {
+function RequestTable({
+  items,
+  onDownload,
+  onComplain,
+  onEdit,
+  onCancel,
+  actionRequestId,
+  allowRequestActions = false,
+  docs,
+}) {
   if (!items.length) return <div className="db-empty">No requests to show yet.</div>;
   return (
     <div className="db-table">
@@ -196,6 +226,10 @@ function RequestTable({ items, onDownload, onComplain, docs }) {
           r={r}
           onDownload={onDownload}
           onComplain={onComplain}
+          onEdit={onEdit}
+          onCancel={onCancel}
+          actionBusy={actionRequestId === r.id}
+          allowRequestActions={allowRequestActions}
           hasDoc={docs.some((d) => d.ref === r.id)}
         />
       ))}
@@ -206,6 +240,87 @@ function RequestTable({ items, onDownload, onComplain, docs }) {
 /* =====================================================================
    REQUEST MODAL (select service -> submit info -> payment)
    ===================================================================== */
+function EditRequestModal({ request, onClose, onSave }) {
+  const [details, setDetails] = useState(() => ({ ...(request.details || {}) }));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const serviceDefinition = DEFAULT_SERVICES.find((service) => service.title === request.service);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(request, details);
+      onClose();
+    } catch (saveError) {
+      setError(saveError.message || "Could not update this request.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="db-modal-back" onClick={onClose}>
+      <div className="db-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="edit-request-title">
+        <button className="db-modal-x" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
+        <form onSubmit={save}>
+          <span className="db-eyebrow">Request {request.id}</span>
+          <h3 id="edit-request-title">Edit request details</h3>
+          <p className="db-muted">You can edit these details while your request is still in progress.</p>
+          <div className="db-form-grid">
+            {Object.entries(details).map(([name, value]) => {
+              const field = serviceDefinition?.fields.find((item) => item.name === name);
+              const label = field?.label || name.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
+              const fieldId = `edit-request-${name}`;
+              const fieldValue = String(value ?? "");
+              const updateValue = (nextValue) => {
+                setDetails((current) => ({ ...current, [name]: nextValue }));
+              };
+
+              return (
+                <div className="db-field" key={name}>
+                  <label htmlFor={fieldId}>{label}</label>
+                  {field?.type === "select" ? (
+                    <select
+                      id={fieldId}
+                      required={field.required !== false}
+                      value={fieldValue}
+                      onChange={(event) => updateValue(event.target.value)}
+                    >
+                      {!field.options.includes(fieldValue) && <option value={fieldValue}>{fieldValue}</option>}
+                      {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  ) : (
+                    <input
+                      id={fieldId}
+                      inputMode={field?.inputMode}
+                      maxLength={2000}
+                      min={field?.min}
+                      pattern={field?.pattern}
+                      required={field?.required !== false}
+                      type={["email", "number", "tel"].includes(field?.type) ? field.type : "text"}
+                      value={fieldValue}
+                      onChange={(event) => updateValue(event.target.value)}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {error && <p className="db-candidate-check db-candidate-check-error" role="alert">{error}</p>}
+          <div className="db-modal-actions">
+            <button type="button" className="db-btn db-btn-outline" onClick={onClose}>Cancel</button>
+            <button type="submit" className="db-btn" disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function RequestModal({ service, initialValues, walletBalance, walletLoading, onClose, onSubmit, onFundWallet }) {
   const isAdmissionLetter = service.title === "JAMB Admission Letter";
   const [values, setValues] = useState(
@@ -646,6 +761,8 @@ export default function Dashboard({
   const [selected, setSelected] = useState(null);
   const [formInitialValues, setFormInitialValues] = useState(null);
   const [complaintRequest, setComplaintRequest] = useState(null);
+  const [editingRequest, setEditingRequest] = useState(null);
+  const [requestActionId, setRequestActionId] = useState("");
   const [walletBalance, setWalletBalance] = useState(0);
   const [walletTransactions, setWalletTransactions] = useState([]);
   const [complaints, setComplaints] = useState([]);
@@ -818,6 +935,52 @@ export default function Dashboard({
   };
 
   /* ---- actions ---- */
+  const saveRequestDetails = async (request, details) => {
+    const result = await updateServiceRequestDetails(request.id, details);
+    setRequests((current) => current.map((item) =>
+      item.id === request.id ? { ...item, details: result.request.details } : item
+    ));
+    flash("Request details updated.");
+  };
+
+  const handleCancelRequest = async (request) => {
+    const confirmed = window.confirm(
+      `Cancel ${request.service}? ${naira(request.amount)} will be credited to your EduBridge Wallet.`,
+    );
+    if (!confirmed || requestActionId) return;
+
+    setRequestActionId(request.id);
+    try {
+      const result = await cancelServiceRequest(request.id);
+      setRequests((current) => current.map((item) =>
+        item.id === request.id ? { ...item, status: result.request.status } : item
+      ));
+      setWalletBalance(result.balanceKobo / 100);
+      setWalletTransactions((current) => [{
+        id: result.refund.id,
+        reference: result.refund.reference,
+        description: result.refund.description,
+        amount: result.refund.amountKobo / 100,
+        processingFee: result.refund.processingFeeKobo / 100,
+        method: result.refund.method,
+        date: new Date(result.refund.createdAt).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
+      }, ...current].slice(0, 100));
+      setNotifs((current) => [{
+        ...result.notification,
+        time: notificationTime(result.notification.createdAt),
+      }, ...current].slice(0, 100));
+      flash(`${naira(result.refund.amountKobo / 100)} has been refunded to your EduBridge Wallet.`);
+    } catch (error) {
+      flash(error.message);
+    } finally {
+      setRequestActionId("");
+    }
+  };
+
   const requestPayment = async (service, values, method) => {
     if (method === "wallet") {
       const result = await payForServiceFromWallet(service.id, values);
@@ -1071,11 +1234,20 @@ export default function Dashboard({
   const Requests = (
     <section className="db-card db-block">
       <div className="db-tabs db-tabs-inline">
-        {["All", "In Progress", "Completed", "Rejected"].map((s) => (
+        {["All", "In Progress", "Completed", "Rejected", "Cancelled"].map((s) => (
           <button key={s} className={statusFilter === s ? "is-active" : ""} onClick={() => setStatusFilter(s)}>{s}</button>
         ))}
       </div>
-      <RequestTable items={filteredRequests} onDownload={download} onComplain={setComplaintRequest} docs={docs} />
+      <RequestTable
+        items={filteredRequests}
+        onDownload={download}
+        onComplain={setComplaintRequest}
+        onEdit={setEditingRequest}
+        onCancel={handleCancelRequest}
+        actionRequestId={requestActionId}
+        allowRequestActions
+        docs={docs}
+      />
     </section>
   );
 
@@ -1118,7 +1290,9 @@ export default function Dashboard({
               <div className="db-cell" data-label="Date">{r.date}</div>
               <div className="db-cell" data-label="Amount">{naira(r.amount)}</div>
               <div className="db-cell" data-label="Payment">
-                <span className="db-badge db-badge-done">Paid</span>
+                <span className="db-badge db-badge-done">
+                  {r.status === "Cancelled" ? "Refunded to wallet" : "Paid"}
+                </span>
                 {r.paymentMethod && <small className="db-payment-method">{r.paymentMethod}</small>}
               </div>
               <div className="db-cell db-cell-act">
@@ -1365,6 +1539,14 @@ export default function Dashboard({
           onClose={closeService}
           onSubmit={requestPayment}
           onFundWallet={fundWalletForRequest}
+        />
+      )}
+
+      {editingRequest && (
+        <EditRequestModal
+          request={editingRequest}
+          onClose={() => setEditingRequest(null)}
+          onSave={saveRequestDetails}
         />
       )}
 
