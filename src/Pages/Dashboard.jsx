@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import "../Css/Dashboard.css";
 import {
   createComplaint as createComplaintRequest,
@@ -633,7 +634,7 @@ export default function Dashboard({
   onDownload,
   onLogout,
 }) {
-  const [view, setView] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [drawer, setDrawer] = useState(false);
   const [services, setServices] = useState(DEFAULT_SERVICES);
   const [requests, setRequests] = useState([]);
@@ -749,7 +750,10 @@ export default function Dashboard({
         if (active) {
           setAccountLoading(false);
           if (reference && paymentResolved) {
-            window.history.replaceState({}, "", window.location.pathname);
+            const remainingParams = new URLSearchParams(window.location.search);
+            remainingParams.delete("reference");
+            remainingParams.delete("trxref");
+            setSearchParams(remainingParams, { replace: true });
           }
         }
       }
@@ -759,7 +763,7 @@ export default function Dashboard({
     return () => {
       active = false;
     };
-  }, [flash, loadAccountData]);
+  }, [flash, loadAccountData, setSearchParams]);
 
   useEffect(() => {
     let active = true;
@@ -791,7 +795,10 @@ export default function Dashboard({
   }, [flash]);
 
   const go = (v) => {
-    setView(v);
+    const nextParams = new URLSearchParams(searchParams);
+    if (v === "overview") nextParams.delete("view");
+    else nextParams.set("view", v);
+    setSearchParams(nextParams, { replace: true });
     setDrawer(false);
     window.scrollTo?.({ top: 0 });
   };
@@ -931,6 +938,8 @@ export default function Dashboard({
     { id: "profile", label: "Profile", icon: "user" },
   ];
 
+  const selectedView = searchParams.get("view");
+  const view = nav.some((item) => item.id === selectedView) ? selectedView : "overview";
   const titles = Object.fromEntries(nav.map((n) => [n.id, n.label]));
 
   /* =================================================================

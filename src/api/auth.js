@@ -9,9 +9,10 @@ class ApiError extends Error {
 }
 
 export async function apiRequest(path, { method = "GET", body } = {}) {
+  const tabId = await getSessionTabId();
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const headers = {
-    "X-EduBridge-Tab": getSessionTabId(),
+    "X-EduBridge-Tab": tabId,
     ...(body && !isFormData ? { "Content-Type": "application/json" } : {}),
   };
   let response;
@@ -45,7 +46,7 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
 }
 
 export async function apiDownload(path) {
-  const headers = { "X-EduBridge-Tab": getSessionTabId() };
+  const headers = { "X-EduBridge-Tab": await getSessionTabId() };
   let response;
   try {
     response = await fetch(path, { credentials: "include", headers });

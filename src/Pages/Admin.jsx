@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   getAdminDashboardData,
   setAdminStudentActive,
@@ -181,7 +182,7 @@ export default function Admin({
   admin,
   onLogout,
 }) {
-  const [view, setView] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [drawer, setDrawer] = useState(false);
   const [students, setStudents] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -244,7 +245,10 @@ export default function Admin({
   }, [flash]);
 
   const go = (v) => {
-    setView(v);
+    const nextParams = new URLSearchParams(searchParams);
+    if (v === "overview") nextParams.delete("view");
+    else nextParams.set("view", v);
+    setSearchParams(nextParams, { replace: true });
     setDrawer(false);
     window.scrollTo?.({ top: 0 });
   };
@@ -323,6 +327,8 @@ export default function Admin({
     { id: "services", label: "Services", icon: "grid" },
     { id: "chat", label: "Live chat", icon: "chat" },
   ];
+  const selectedView = searchParams.get("view");
+  const view = nav.some((item) => item.id === selectedView) ? selectedView : "overview";
   const titles = Object.fromEntries(nav.map((n) => [n.id, n.label]));
 
   const Search = (placeholder) => (
