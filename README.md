@@ -9,6 +9,6 @@ npm install
 npm run dev
 ```
 
-The authentication screens connect to the Express API at port `4000` on the same host as the frontend. Set `VITE_API_URL` in a frontend `.env` file when the API runs at a different origin, for example `http://localhost:4000`.
+Frontend API requests use same-origin `/api` paths so session cookies work consistently on desktop and mobile browsers. During local development and preview, Vite proxies `/api` to `VITE_API_URL`; set it in `.env.development` and `.env.production` to the backend URL. Vercel proxies `/api` to the production API using `vercel.json`.
 
-The backend setup, MongoDB configuration, and authentication endpoints are documented in the sibling `Edubridgebackend` project.
+The backend setup, MongoDB configuration, and authentication endpoints are documented in the sibling `Edubridgebackend` project. Make sure the deployed backend's `CLIENT_ORIGINS` includes the Vercel site and local origins used during development.
