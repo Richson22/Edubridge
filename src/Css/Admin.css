@@ -800,6 +800,26 @@
   outline: none;
 }
 
+.ad-field textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 13px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.93rem;
+  outline: none;
+}
+
+.ad-field textarea:focus {
+  background: var(--white);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(8, 126, 139, 0.12);
+}
+
 .ad-field select:focus {
   background: var(--white);
   border-color: var(--teal);

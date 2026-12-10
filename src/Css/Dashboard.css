@@ -891,6 +891,12 @@
   font-size: 0.78rem;
 }
 
+.db-cell-main .db-request-remark {
+  max-width: 100%;
+  color: var(--navy-60);
+  overflow-wrap: anywhere;
+}
+
 .db-cell-act {
   justify-content: flex-start;
 }

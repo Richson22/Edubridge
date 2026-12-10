@@ -1,3 +1,5 @@
+import { getSessionTabId } from "./session-tab.js";
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -8,12 +10,16 @@ class ApiError extends Error {
 
 export async function apiRequest(path, { method = "GET", body } = {}) {
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = {
+    "X-EduBridge-Tab": getSessionTabId(),
+    ...(body && !isFormData ? { "Content-Type": "application/json" } : {}),
+  };
   let response;
   try {
     response = await fetch(path, {
       method,
       credentials: "include",
-      headers: body && !isFormData ? { "Content-Type": "application/json" } : undefined,
+      headers,
       body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
   } catch {
@@ -39,9 +45,10 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
 }
 
 export async function apiDownload(path) {
+  const headers = { "X-EduBridge-Tab": getSessionTabId() };
   let response;
   try {
-    response = await fetch(path, { credentials: "include" });
+    response = await fetch(path, { credentials: "include", headers });
   } catch {
     throw new ApiError("Cannot reach EduBridge. Check that the backend is running.", 0);
   }

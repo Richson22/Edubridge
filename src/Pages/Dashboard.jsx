@@ -9,6 +9,9 @@ import {
   payForServiceFromWallet,
   verifyPayment,
 } from "../api/payments.js";
+import SupportChat from "../Components/SupportChat.jsx";
+import { CHAT_POLL_INTERVAL, heartbeatStudentChat } from "../api/chat.js";
+import { whatsappSupportLink } from "../config/support.js";
 
 /* =====================================================================
    ICONS (inline SVG, no dependencies)
@@ -35,6 +38,7 @@ const PATHS = {
   idcard: (<><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="11" r="2" /><path d="M6.5 16c.5-1.6 1.6-2.4 2.5-2.4s2 .8 2.5 2.4M14 10h4M14 13.5h3" /></>),
   book: (<><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H18v15H5.5A1.5 1.5 0 0 0 4 20.5z" /><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H18" /><path d="M9 9h5M9 13h5" /></>),
   headset: (<><path d="M4 13v-1a8 8 0 0 1 16 0v1" /><rect x="3" y="13" width="4" height="6" rx="1.5" /><rect x="17" y="13" width="4" height="6" rx="1.5" /></>),
+  chat: (<><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5z" /><path d="M8 11h8M8 14h5" /></>),
 };
 
 const Ico = ({ n, s = 20 }) => (
@@ -151,6 +155,7 @@ function RequestRow({ r, onDownload, onComplain, hasDoc }) {
       <div className="db-cell db-cell-main">
         <strong>{r.service}</strong>
         <small>{r.id}</small>
+        {r.remark && <small className="db-request-remark">Admin remark: {r.remark}</small>}
       </div>
       <div className="db-cell" data-label="Date">{r.date}</div>
       <div className="db-cell" data-label="Amount">{naira(r.amount)}</div>
@@ -756,6 +761,35 @@ export default function Dashboard({
     };
   }, [flash, loadAccountData]);
 
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    let failureReported = false;
+
+    const heartbeat = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        await heartbeatStudentChat();
+        failureReported = false;
+      } catch (error) {
+        if (active && !failureReported) {
+          flash(`Chat delivery status could not be updated: ${error.message}`);
+          failureReported = true;
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void heartbeat();
+    const intervalId = window.setInterval(() => void heartbeat(), CHAT_POLL_INTERVAL);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [flash]);
+
   const go = (v) => {
     setView(v);
     setDrawer(false);
@@ -893,6 +927,7 @@ export default function Dashboard({
     { id: "payments", label: "Payments", icon: "card" },
     { id: "wallet", label: "Wallet", icon: "wallet" },
     { id: "notifications", label: "Notifications", icon: "bell", badge: unread },
+    { id: "support", label: "Live chat", icon: "chat" },
     { id: "profile", label: "Profile", icon: "user" },
   ];
 
@@ -1239,14 +1274,24 @@ export default function Dashboard({
       <section className="db-card db-block">
         <div className="db-block-head"><h3>Need help?</h3></div>
         <p className="db-muted">Our student support team is here for questions about your requests.</p>
-        <a className="db-btn db-btn-outline db-help" href="mailto:support@example.com">
-          <Ico n="headset" s={16} /> Contact support
+        <a className="db-btn db-btn-outline db-help" href={whatsappSupportLink()} target="_blank" rel="noreferrer">
+          <Ico n="headset" s={16} /> WhatsApp support
         </a>
       </section>
     </div>
   );
 
-  const views = { overview: Overview, services: Services, requests: Requests, documents: Documents, payments: Payments, wallet: Wallet, notifications: Notifications, profile: Profile };
+  const views = {
+    overview: Overview,
+    services: Services,
+    requests: Requests,
+    documents: Documents,
+    payments: Payments,
+    wallet: Wallet,
+    notifications: Notifications,
+    support: <SupportChat mode="student" />,
+    profile: Profile,
+  };
 
   /* =================================================================
      LAYOUT

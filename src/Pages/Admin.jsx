@@ -5,6 +5,8 @@ import {
   updateAdminOrder,
   updateAdminService,
 } from "../api/admin.js";
+import SupportChat from "../Components/SupportChat.jsx";
+import { CHAT_POLL_INTERVAL, heartbeatAdminChat } from "../api/chat.js";
 import "../Css/Admin.css";
 
 /* =====================================================================
@@ -27,6 +29,7 @@ const PATHS = {
   naira: (<><path d="M7 4v16M17 4v16M7 4l10 16" /><path d="M4 10h16M4 14h16" /></>),
   file: (<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>),
   edit: (<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>),
+  chat: (<><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5z" /><path d="M8 11h8M8 14h5" /></>),
 };
 
 const Ico = ({ n, s = 20 }) => (
@@ -80,6 +83,7 @@ function OrderRows({ items, compact, studentOf, onOpen }) {
 function OrderModal({ order, student, onClose, onSave }) {
   const [status, setStatus] = useState(order.status);
   const [file, setFile] = useState(null);
+  const [remark, setRemark] = useState(order.remark || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -87,7 +91,9 @@ function OrderModal({ order, student, onClose, onSave }) {
     setSaving(true);
     setError("");
     try {
-      await onSave(order, file ? "Completed" : status, file);
+      const nextStatus = file ? "Completed" : status;
+      const completionRemark = nextStatus === "Completed" ? remark : undefined;
+      await onSave(order, nextStatus, file, completionRemark);
       onClose();
     } catch (saveError) {
       setError(saveError.message || "Could not update this order.");
@@ -130,6 +136,21 @@ function OrderModal({ order, student, onClose, onSave }) {
             {STATUSES.map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
+
+        {(status === "Completed" || file) && (
+          <div className="ad-field">
+            <label htmlFor="o-remark">Remark for student (optional)</label>
+            <textarea
+              id="o-remark"
+              maxLength={500}
+              onChange={(event) => setRemark(event.target.value)}
+              placeholder="For example: Your service is complete."
+              rows={3}
+              value={remark}
+            />
+            <small className="ad-hint">The student will see this remark on their dashboard.</small>
+          </div>
+        )}
 
         <div className="ad-field">
           <label htmlFor="o-file">Upload completed document</label>
@@ -193,6 +214,35 @@ export default function Admin({
       .finally(() => setLoading(false));
   }, [flash]);
 
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    let failureReported = false;
+
+    const heartbeat = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        await heartbeatAdminChat();
+        failureReported = false;
+      } catch (error) {
+        if (active && !failureReported) {
+          flash(`Chat delivery status could not be updated: ${error.message}`);
+          failureReported = true;
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void heartbeat();
+    const intervalId = window.setInterval(() => void heartbeat(), CHAT_POLL_INTERVAL);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [flash]);
+
   const go = (v) => {
     setView(v);
     setDrawer(false);
@@ -202,8 +252,8 @@ export default function Admin({
   const studentOf = (id) => students.find((s) => s.id === id);
 
   /* ---- actions ---- */
-  const saveOrder = async (order, status, file) => {
-    const updated = await updateAdminOrder(order.id, status, file);
+  const saveOrder = async (order, status, file, remark) => {
+    const updated = await updateAdminOrder(order.id, status, file, remark);
     setOrders((items) => items.map((item) => item.id === order.id ? updated : item));
     flash(`${order.id} updated.`);
   };
@@ -271,6 +321,7 @@ export default function Admin({
     { id: "students", label: "Students", icon: "users" },
     { id: "payments", label: "Payments", icon: "card" },
     { id: "services", label: "Services", icon: "grid" },
+    { id: "chat", label: "Live chat", icon: "chat" },
   ];
   const titles = Object.fromEntries(nav.map((n) => [n.id, n.label]));
 
@@ -525,7 +576,14 @@ export default function Admin({
     </section>
   );
 
-  const views = { overview: Overview, orders: Orders, students: Students, payments: Payments, services: Services };
+  const views = {
+    overview: Overview,
+    orders: Orders,
+    students: Students,
+    payments: Payments,
+    services: Services,
+    chat: <SupportChat mode="admin" />,
+  };
 
   /* =================================================================
      LAYOUT

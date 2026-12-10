@@ -30,12 +30,14 @@ export async function updateAdminService(serviceId, changes) {
   };
 }
 
-export async function updateAdminOrder(orderId, status, file) {
+export async function updateAdminOrder(orderId, status, file, remark) {
   let body = { status };
+  if (remark !== undefined) body.remark = remark;
   if (file) {
     body = new FormData();
     body.append("status", "Completed");
     body.append("document", file);
+    if (remark !== undefined) body.append("remark", remark);
   }
   const result = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
     method: "PATCH",

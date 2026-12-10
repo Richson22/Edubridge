@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { whatsappSupportLink } from "../config/support.js";
 import "../Css/Landingpage.css";
 
 /* ---------- Icons (inline SVG, no extra dependencies) ---------- */
@@ -594,12 +595,8 @@ export default function Landing() {
           <div>
             <h4>Contact</h4>
             <ul>
-              {/* Replace with your real contact details */}
               <li>
-                <a href="mailto:support@example.com">support@example.com</a>
-              </li>
-              <li>
-                <a href="tel:+2340000000000">WhatsApp: +234 812 998 1503</a>
+                <a href={whatsappSupportLink()} target="_blank" rel="noreferrer">WhatsApp: +234 812 998 1503</a>
               </li>
               <li>Nigeria</li>
             </ul>
