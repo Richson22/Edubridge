@@ -12,7 +12,7 @@ import AuthPage from './Pages/AuthPage'
 import Dashboard from './Pages/Dashboard'
 import Landingpage from './Pages/Landingpage'
 import PasswordRecoveryPage from './Pages/PasswordRecoveryPage'
-import BrandLoader from './components/BrandLoader'
+import BrandLoader from './Components/BrandLoader'
 import { useAuth } from './useAuth'
 
 function RequireUser({ role, children }) {
