@@ -745,6 +745,80 @@
   padding: 8px 0;
 }
 
+.db-payment-issues-head {
+  align-items: center;
+  gap: 14px;
+}
+
+.db-payment-issues-head > div {
+  display: grid;
+  gap: 4px;
+}
+
+.db-payment-issues {
+  display: grid;
+  gap: 12px;
+}
+
+.db-payment-issues > li {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--white);
+}
+
+.db-payment-issue-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.db-payment-issue-top > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.db-payment-issue-top strong {
+  font-size: 0.9rem;
+}
+
+.db-payment-issue-top small,
+.db-payment-issue-meta {
+  color: var(--navy-60);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.db-payment-issues > li > p,
+.db-payment-issue-response span {
+  margin: 0;
+  color: var(--navy-60);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.db-payment-issue-response {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--tint);
+}
+
+.db-payment-issue-response strong {
+  font-size: 0.78rem;
+}
+
+.db-payment-issue-meta {
+  line-height: 1.45;
+}
+
 .db-payment-method {
   margin-left: 8px;
 }

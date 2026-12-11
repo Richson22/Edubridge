@@ -59,6 +59,21 @@ export function verifyPayment(reference) {
   });
 }
 
+export function getPaymentIssues() {
+  return apiRequest("/api/payment-issues");
+}
+
+export function getDashboardNotifications() {
+  return apiRequest("/api/dashboard/notifications");
+}
+
+export function submitPaymentIssue(formData) {
+  return apiRequest("/api/payment-issues", {
+    method: "POST",
+    body: formData,
+  });
+}
+
 export function createComplaint(requestId, report) {
   return apiRequest(`/api/dashboard/${encodeURIComponent(requestId)}/complaints`, {
     method: "POST",

@@ -1,4 +1,4 @@
-import { apiRequest } from "./auth.js";
+import { apiDownload, apiRequest } from "./auth.js";
 
 const formatDate = (date) => new Date(date).toLocaleDateString("en-GB", {
   day: "2-digit",
@@ -55,4 +55,50 @@ export async function setAdminStudentActive(studentId, active) {
     body: { active },
   });
   return result.student;
+}
+
+export function getAdminPaymentIssues({ status = "All", q = "" } = {}) {
+  const params = new URLSearchParams();
+  if (status !== "All") params.set("status", status);
+  if (q.trim()) params.set("q", q.trim());
+  return apiRequest(`/api/admin/payment-issues?${params.toString()}`);
+}
+
+export function updateAdminPaymentIssue(issueId, changes) {
+  return apiRequest(`/api/admin/payment-issues/${encodeURIComponent(issueId)}`, {
+    method: "PATCH",
+    body: changes,
+  });
+}
+
+export function verifyAdminPaymentIssue(issueId, reason) {
+  return apiRequest(`/api/admin/payment-issues/${encodeURIComponent(issueId)}/verify`, {
+    method: "POST",
+    body: { reason },
+  });
+}
+
+export function verifyAdminPaymentReference(reference, reason) {
+  return apiRequest("/api/admin/payments/verify-reference", {
+    method: "POST",
+    body: { reference, reason },
+  });
+}
+
+export function refundAdminPaymentIssue(issueId, reason) {
+  return apiRequest(`/api/admin/payment-issues/${encodeURIComponent(issueId)}/refund`, {
+    method: "POST",
+    body: { reason },
+  });
+}
+
+export function submitAdminRefundBankDetails(issueId, accountNumber, bankId) {
+  return apiRequest(`/api/admin/payment-issues/${encodeURIComponent(issueId)}/refund/bank-details`, {
+    method: "POST",
+    body: { accountNumber, bankId },
+  });
+}
+
+export function downloadAdminPaymentReceipt(issueId) {
+  return apiDownload(`/api/admin/payment-issues/${encodeURIComponent(issueId)}/receipt`);
 }

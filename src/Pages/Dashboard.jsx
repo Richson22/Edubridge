@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../Css/Dashboard.css";
 import {
@@ -6,10 +6,13 @@ import {
   cancelServiceRequest,
   downloadRequestDocument,
   getDashboardData,
+  getDashboardNotifications,
+  getPaymentIssues,
   initializePayment,
   markAllNotificationsRead,
   payForServiceFromWallet,
   updateServiceRequestDetails,
+  submitPaymentIssue,
   verifyPayment,
 } from "../api/payments.js";
 import SupportChat from "../Components/SupportChat.jsx";
@@ -49,6 +52,14 @@ const Ico = ({ n, s = 20 }) => (
     {PATHS[n]}
   </svg>
 );
+
+const PAYMENT_ISSUE_LABELS = {
+  account_debited_not_credited: "Account debited, wallet not credited",
+  payment_successful_order_not_created: "Payment successful, order not created",
+  payment_pending: "Payment pending",
+  payment_deducted_failed: "Payment deducted, transaction failed",
+  other: "Other payment issue",
+};
 
 /* Service form metadata; prices and availability come from the backend. */
 const f = {
@@ -1115,6 +1126,88 @@ function ComplaintModal({ request, onClose, onSubmit }) {
   );
 }
 
+function PaymentIssueModal({ onClose, onSubmit }) {
+  const [submitted, setSubmitted] = useState(null);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    if (!event.currentTarget.elements.receipt.files?.length) formData.delete("receipt");
+    setSubmitting(true);
+    setError("");
+    try {
+      const result = await onSubmit(formData);
+      setSubmitted(result);
+    } catch (submissionError) {
+      setError(submissionError.message || "Could not submit your payment issue.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="db-modal-back" onClick={onClose}>
+      <div className="db-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="payment-issue-title">
+        <button className="db-modal-x" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
+        {!submitted ? (
+          <form onSubmit={submit}>
+            <span className="db-eyebrow">Payment support</span>
+            <h3 id="payment-issue-title">Report a payment issue</h3>
+            <p className="db-muted">Share the transaction details so our team can investigate.</p>
+            <div className="db-form-grid">
+              <div className="db-field">
+                <label htmlFor="payment-issue-reference">Payment reference</label>
+                <input id="payment-issue-reference" name="paymentReference" maxLength={100} required />
+              </div>
+              <div className="db-field">
+                <label htmlFor="payment-issue-amount">Amount paid (₦)</label>
+                <input id="payment-issue-amount" name="amountNaira" type="number" min="0.01" step="0.01" required />
+              </div>
+              <div className="db-field">
+                <label htmlFor="payment-issue-date">Payment date</label>
+                <input id="payment-issue-date" name="paymentDate" type="date" required />
+              </div>
+              <div className="db-field">
+                <label htmlFor="payment-issue-category">Issue type</label>
+                <select id="payment-issue-category" name="category" required defaultValue="">
+                  <option value="" disabled>Select an issue</option>
+                  <option value="account_debited_not_credited">Account debited, wallet not credited</option>
+                  <option value="payment_successful_order_not_created">Payment successful, order not created</option>
+                  <option value="payment_pending">Payment pending</option>
+                  <option value="payment_deducted_failed">Payment deducted, transaction failed</option>
+                  <option value="other">Other payment issue</option>
+                </select>
+              </div>
+              <div className="db-field db-payment-issue-description">
+                <label htmlFor="payment-issue-description">Describe the problem</label>
+                <textarea id="payment-issue-description" name="description" rows="4" maxLength={2000} required />
+              </div>
+              <div className="db-field db-payment-issue-description">
+                <label htmlFor="payment-issue-receipt">Receipt (optional)</label>
+                <input id="payment-issue-receipt" name="receipt" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                <small>PDF, JPG or PNG, up to 5 MB.</small>
+              </div>
+            </div>
+            {error && <p className="db-candidate-check db-candidate-check-error" role="alert">{error}</p>}
+            <button type="submit" className="db-btn db-btn-block" disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit payment issue"}
+            </button>
+          </form>
+        ) : (
+          <div className="db-success">
+            <span className="db-success-ic"><Ico n="check" s={28} /></span>
+            <h3>Report submitted</h3>
+            <p className="db-muted">Issue <strong>{String(submitted.id).slice(-8)}</strong> is now being tracked in Payment Issues.</p>
+            <button className="db-btn" onClick={onClose}>Done</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* =====================================================================
    DASHBOARD
    Props:
@@ -1144,6 +1237,9 @@ export default function Dashboard({
   const [totalSpent, setTotalSpent] = useState(0);
   const [walletTransactions, setWalletTransactions] = useState([]);
   const [complaints, setComplaints] = useState([]);
+  const [paymentIssues, setPaymentIssues] = useState([]);
+  const [paymentIssueModal, setPaymentIssueModal] = useState(false);
+  const notificationIds = useRef(new Set());
   const [fundAmount, setFundAmount] = useState("");
   const [toast, setToast] = useState("");
   const [accountLoading, setAccountLoading] = useState(true);
@@ -1159,6 +1255,12 @@ export default function Dashboard({
 
   const loadAccountData = useCallback(async () => {
     const data = await getDashboardData();
+    let issueData;
+    try {
+      issueData = await getPaymentIssues();
+    } catch (error) {
+      flash(`Payment issue reports could not be loaded: ${error.message}`);
+    }
     const configuredServices = new Map(data.services.map((service) => [service.id, service]));
     setServices(DEFAULT_SERVICES.map((service) => {
       const configured = configuredServices.get(service.id);
@@ -1194,10 +1296,12 @@ export default function Dashboard({
       }),
     })));
     setDocs(data.documents);
-    setNotifs(data.notifications.map((notification) => ({
+    const mappedNotifications = data.notifications.map((notification) => ({
       ...notification,
       time: notificationTime(notification.createdAt),
-    })));
+    }));
+    notificationIds.current = new Set(mappedNotifications.map((notification) => String(notification.id)));
+    setNotifs(mappedNotifications);
     setComplaints(data.complaints.map((complaint) => ({
       ...complaint,
       date: new Date(complaint.date).toLocaleDateString("en-GB", {
@@ -1206,7 +1310,50 @@ export default function Dashboard({
         year: "numeric",
       }),
     })));
-  }, []);
+    if (issueData) setPaymentIssues(issueData.issues);
+  }, [flash]);
+
+  useEffect(() => {
+    let active = true;
+    let failureReported = false;
+
+    const refreshNotifications = async () => {
+      try {
+        const data = await getDashboardNotifications();
+        if (!active) return;
+        const mappedNotifications = data.notifications.map((notification) => ({
+          ...notification,
+          time: notificationTime(notification.createdAt),
+        }));
+        const hasNewPaymentUpdate = mappedNotifications.some((notification) =>
+          ["payment_issue", "payment_refund"].includes(notification.type) &&
+          !notificationIds.current.has(String(notification.id))
+        );
+        notificationIds.current = new Set(mappedNotifications.map((notification) => String(notification.id)));
+        setNotifs(mappedNotifications);
+        failureReported = false;
+        if (hasNewPaymentUpdate) {
+          try {
+            const issueData = await getPaymentIssues();
+            if (active) setPaymentIssues(issueData.issues);
+          } catch (error) {
+            if (active) flash(`Payment issue updates could not be loaded: ${error.message}`);
+          }
+        }
+      } catch (error) {
+        if (active && !failureReported) {
+          flash(`Notifications could not be refreshed: ${error.message}`);
+          failureReported = true;
+        }
+      }
+    };
+
+    const intervalId = window.setInterval(() => void refreshNotifications(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [flash]);
 
   const markNotificationsAsRead = async () => {
     try {
@@ -1425,12 +1572,20 @@ export default function Dashboard({
         year: "numeric",
       }),
     };
+
     setComplaints((items) => [formattedComplaint, ...items]);
     setNotifs((items) => [{
       ...complaint.notification,
       time: notificationTime(complaint.notification.createdAt),
     }, ...items]);
     return formattedComplaint;
+  };
+
+  const createPaymentIssue = async (formData) => {
+    const result = await submitPaymentIssue(formData);
+    setPaymentIssues((current) => [result.issue, ...current]);
+    flash("Payment issue submitted.");
+    return result.issue;
   };
 
   const download = (docOrReq) => {
@@ -1483,6 +1638,7 @@ export default function Dashboard({
     { id: "requests", label: "My Requests", icon: "list" },
     { id: "documents", label: "Documents", icon: "file" },
     { id: "payments", label: "Payments", icon: "card" },
+    { id: "payment-issues", label: "Payment Issues", icon: "headset", badge: paymentIssues.filter((issue) => issue.status === "Submitted").length },
     { id: "wallet", label: "Wallet", icon: "wallet" },
     { id: "notifications", label: "Notifications", icon: "bell", badge: unread },
     { id: "support", label: "Live chat", icon: "chat" },
@@ -1707,7 +1863,7 @@ export default function Dashboard({
           )}
       </div>
       <div className="db-block-head db-complaints-head">
-        <h3>Transaction complaints</h3>
+        <h3>Service request reports</h3>
         <small>{complaints.length} submitted</small>
       </div>
       {complaints.length ? (
@@ -1725,6 +1881,60 @@ export default function Dashboard({
         </ul>
       ) : (
         <p className="db-muted db-complaint-empty">Reports you submit against a transaction will appear here.</p>
+      )}
+    </section>
+  );
+
+  const PaymentIssues = (
+    <section className="db-card db-block">
+      <div className="db-block-head db-payment-issues-head">
+        <div>
+          <h3>Payment issue reports</h3>
+          <small>{paymentIssues.length} submitted</small>
+        </div>
+        <button className="db-btn db-btn-sm" onClick={() => setPaymentIssueModal(true)}>
+          Report a payment issue
+        </button>
+      </div>
+      {paymentIssues.length ? (
+        <ul className="db-payment-issues">
+          {paymentIssues.map((issue) => {
+            const statusClass = issue.status === "Resolved" || issue.status === "Payment Confirmed"
+              ? "done"
+              : issue.status === "Rejected" ? "rejected" : "progress";
+            return (
+              <li key={issue.id}>
+                <div className="db-payment-issue-top">
+                  <div>
+                    <strong>{PAYMENT_ISSUE_LABELS[issue.category] || "Payment issue"}</strong>
+                    <small>{issue.paymentReference} · {new Date(issue.paymentDate).toLocaleDateString("en-GB")}</small>
+                  </div>
+                  <span className={`db-badge db-badge-${statusClass}`}>{issue.status}</span>
+                </div>
+                <p>{issue.description}</p>
+                {issue.adminResponse && (
+                  <div className="db-payment-issue-response">
+                    <strong>Administrator response</strong>
+                    <span>{issue.adminResponse}</span>
+                  </div>
+                )}
+                {issue.resolutionDetails && (
+                  <div className="db-payment-issue-response">
+                    <strong>Resolution</strong>
+                    <span>{issue.resolutionDetails}</span>
+                  </div>
+                )}
+                <small className="db-payment-issue-meta">
+                  Reported {new Date(issue.createdAt).toLocaleDateString("en-GB")}
+                  {issue.hasReceipt ? " · Receipt attached" : ""}
+                  {" · "}{naira(issue.amountKobo / 100)}
+                </small>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="db-empty">Payment reports and administrator updates will appear here.</div>
       )}
     </section>
   );
@@ -1871,6 +2081,7 @@ export default function Dashboard({
     requests: Requests,
     documents: Documents,
     payments: Payments,
+    "payment-issues": PaymentIssues,
     wallet: Wallet,
     notifications: Notifications,
     support: <SupportChat mode="student" />,
@@ -1957,6 +2168,13 @@ export default function Dashboard({
           request={complaintRequest}
           onClose={() => setComplaintRequest(null)}
           onSubmit={createComplaint}
+        />
+      )}
+
+      {paymentIssueModal && (
+        <PaymentIssueModal
+          onClose={() => setPaymentIssueModal(false)}
+          onSubmit={createPaymentIssue}
         />
       )}
 

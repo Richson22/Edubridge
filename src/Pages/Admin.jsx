@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  downloadAdminPaymentReceipt,
   getAdminDashboardData,
+  getAdminPaymentIssues,
+  refundAdminPaymentIssue,
+  submitAdminRefundBankDetails,
   setAdminStudentActive,
+  updateAdminPaymentIssue,
   updateAdminOrder,
   updateAdminService,
+  verifyAdminPaymentIssue,
+  verifyAdminPaymentReference,
 } from "../api/admin.js";
 import SupportChat from "../Components/SupportChat.jsx";
 import { CHAT_POLL_INTERVAL, heartbeatAdminChat } from "../api/chat.js";
@@ -41,7 +48,7 @@ const Ico = ({ n, s = 20 }) => (
 
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
 const sClass = (s) =>
-  ({ Completed: "done", Paid: "done", Credited: "done", Refunded: "rejected", Pending: "pending", Failed: "rejected", "In Progress": "progress", Rejected: "rejected", Cancelled: "rejected" }[s] || "progress");
+  ({ Completed: "done", Paid: "done", Credited: "done", Adjusted: "progress", Refunded: "rejected", Pending: "pending", Submitted: "pending", "Under Review": "progress", "Payment Confirmed": "done", Resolved: "done", Failed: "rejected", "In Progress": "progress", Rejected: "rejected", Cancelled: "rejected" }[s] || "progress");
 const STATUSES = ["In Progress", "Completed", "Rejected"];
 const ORDER_FILTER_STATUSES = [...STATUSES, "Cancelled"];
 const ORDER_DETAIL_LABELS = {
@@ -208,6 +215,224 @@ function OrderModal({ order, student, onClose, onSave }) {
   );
 }
 
+function PaymentIssueModal({ issue, onClose, onSave, onVerify, onRefund, onSubmitRefundBankDetails, onReceipt }) {
+  const [status, setStatus] = useState(issue.status);
+  const [adminResponse, setAdminResponse] = useState(issue.adminResponse || "");
+  const [resolutionDetails, setResolutionDetails] = useState(issue.resolutionDetails || "");
+  const [internalNote, setInternalNote] = useState("");
+  const [auditReason, setAuditReason] = useState("");
+  const [refundReason, setRefundReason] = useState("");
+  const [refundAccountNumber, setRefundAccountNumber] = useState("");
+  const [refundBankId, setRefundBankId] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  const run = async (name, action) => {
+    setBusy(name);
+    setError("");
+    try {
+      await action();
+      if (name === "save") setInternalNote("");
+    } catch (actionError) {
+      setError(actionError.message || "The payment issue could not be updated.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const canRefund =
+    issue.payment?.status === "success" &&
+    ["wallet_funding", "service_payment"].includes(issue.payment.kind) &&
+    (!issue.refund || ["failed", "pending"].includes(issue.refund.status));
+  const canVerify = issue.payment &&
+    ["wallet_funding", "service_payment"].includes(issue.payment.kind) &&
+    !issue.payment.reference.startsWith("WALLET-");
+  const needsRefundBankDetails =
+    issue.refund?.method === "paystack" &&
+    issue.refund.status === "needs-attention" &&
+    Boolean(issue.refund.providerReference);
+
+  return (
+    <div className="ad-modal-back" onClick={onClose}>
+      <div className="ad-modal ad-payment-issue-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="admin-payment-issue-title">
+        <button className="ad-modal-x" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
+        <span className="ad-eyebrow">{issue.paymentReference}</span>
+        <h3 id="admin-payment-issue-title">Payment issue review</h3>
+        <div className="ad-modal-meta">
+          <Badge status={issue.status} />
+          <span>{new Date(issue.paymentDate).toLocaleDateString("en-GB")}</span>
+          <strong>{naira(issue.amountKobo / 100)}</strong>
+        </div>
+
+        <div className="ad-box">
+          <h4>Student</h4>
+          <p>{issue.student.name}</p>
+          <small>{issue.student.email}</small>
+        </div>
+        <div className="ad-box">
+          <h4>Reported issue</h4>
+          <p>{issue.category.replace(/_/g, " ")}</p>
+          <small>{issue.description}</small>
+        </div>
+
+        {issue.payment ? (
+          <div className="ad-box">
+            <h4>Recorded transaction</h4>
+            <dl className="ad-dl">
+              <div><dt>Reference</dt><dd>{issue.payment.reference}</dd></div>
+              <div><dt>Kind / status</dt><dd>{issue.payment.kind} · {issue.payment.status}</dd></div>
+              <div><dt>Amount / currency</dt><dd>{naira(issue.payment.amountKobo / 100)} · {issue.payment.currency}</dd></div>
+              <div><dt>Wallet credit / fee</dt><dd>{naira(issue.payment.baseAmountKobo / 100)} / {naira(issue.payment.processingFeeKobo / 100)}</dd></div>
+              <div><dt>Channel</dt><dd>{issue.payment.channel || "Not recorded"}</dd></div>
+              <div><dt>Verified</dt><dd>{issue.payment.verifiedAt ? new Date(issue.payment.verifiedAt).toLocaleString("en-GB") : "Not verified"}</dd></div>
+            </dl>
+          </div>
+        ) : (
+          <div className="ad-box">
+            <h4>Recorded transaction</h4>
+            <p>No EduBridge payment record is linked to this reference. It cannot be reconciled or refunded automatically.</p>
+          </div>
+        )}
+
+        {issue.hasReceipt && (
+          <button className="ad-btn ad-btn-outline" disabled={busy !== ""} onClick={() => run("receipt", onReceipt)}>
+            <Ico n="file" s={16} /> Download uploaded receipt
+          </button>
+        )}
+
+        {issue.refund && (
+          <div className="ad-box">
+            <h4>Refund</h4>
+            <p>{issue.refund.status} · {naira(issue.refund.amountKobo / 100)} · {issue.refund.method}</p>
+            <small>EduBridge reference: {issue.refund.reference}</small>
+            {issue.refund.providerReference && <small>Provider reference: {issue.refund.providerReference}</small>}
+            {issue.refund.failureReason && <small>{issue.refund.failureReason}</small>}
+          </div>
+        )}
+
+        {issue.internalNotes?.length > 0 && (
+          <div className="ad-box">
+            <h4>Internal investigation notes</h4>
+            {issue.internalNotes.map((note, index) => (
+              <p className="ad-payment-note" key={`${note.createdAt}-${index}`}>
+                {note.note}<small>{new Date(note.createdAt).toLocaleString("en-GB")}</small>
+              </p>
+            ))}
+          </div>
+        )}
+
+        {canVerify && (
+          <div className="ad-field">
+            <label htmlFor="payment-audit-reason">Audit reason for verification / reconciliation</label>
+            <textarea id="payment-audit-reason" maxLength={1000} value={auditReason} onChange={(event) => setAuditReason(event.target.value)} />
+            <button
+              className="ad-btn ad-btn-outline"
+              disabled={busy !== "" || !auditReason.trim()}
+              onClick={() => run("verify", async () => {
+                const result = await onVerify(auditReason);
+                if (result.status === "success") setStatus("Payment Confirmed");
+              })}
+            >
+              {busy === "verify" ? "Verifying with Paystack…" : "Verify / reconcile with Paystack"}
+            </button>
+          </div>
+        )}
+
+        {canRefund && (
+          <div className="ad-field">
+            <label htmlFor="payment-refund-reason">Reason for full refund</label>
+            <textarea id="payment-refund-reason" maxLength={1000} value={refundReason} onChange={(event) => setRefundReason(event.target.value)} />
+            <small>Paystack payments are refunded through Paystack; wallet-paid service requests are credited to the EduBridge Wallet.</small>
+            <button
+              className="ad-btn"
+              disabled={busy !== "" || !refundReason.trim()}
+              onClick={() => run("refund", async () => {
+                const result = await onRefund(refundReason);
+                setStatus(result.refund.status === "processed" ? "Resolved" : "Under Review");
+              })}
+            >
+              {busy === "refund" ? "Starting refund…" : issue.refund?.status === "pending" ? "Retry refund request" : "Start full refund"}
+            </button>
+          </div>
+        )}
+
+        {needsRefundBankDetails && (
+          <div className="ad-field">
+            <label htmlFor="payment-refund-account">Customer account number</label>
+            <input
+              id="payment-refund-account"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={10}
+              value={refundAccountNumber}
+              onChange={(event) => setRefundAccountNumber(event.target.value.replace(/\D/g, "").slice(0, 10))}
+            />
+            <label htmlFor="payment-refund-bank">Paystack bank ID</label>
+            <input
+              id="payment-refund-bank"
+              type="text"
+              autoComplete="off"
+              maxLength={30}
+              value={refundBankId}
+              onChange={(event) => setRefundBankId(event.target.value)}
+            />
+            <small>Paystack requested these details to continue the refund. EduBridge sends them to Paystack without saving them.</small>
+            <button
+              className="ad-btn"
+              disabled={busy !== "" || refundAccountNumber.length !== 10 || !refundBankId.trim()}
+              onClick={() => run("refund-details", async () => {
+                const result = await onSubmitRefundBankDetails(refundAccountNumber, refundBankId.trim());
+                setRefundAccountNumber("");
+                setRefundBankId("");
+                setStatus(result.refund.status === "processed" ? "Resolved" : "Under Review");
+              })}
+            >
+              {busy === "refund-details" ? "Submitting securely…" : "Submit details to Paystack"}
+            </button>
+          </div>
+        )}
+
+        <div className="ad-field">
+          <label htmlFor="payment-issue-status">Issue status</label>
+          <select id="payment-issue-status" value={status} onChange={(event) => setStatus(event.target.value)}>
+            {["Submitted", "Under Review", "Payment Confirmed", "Resolved", "Rejected"].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div className="ad-field">
+          <label htmlFor="payment-issue-response">Response visible to student</label>
+          <textarea id="payment-issue-response" maxLength={2000} value={adminResponse} onChange={(event) => setAdminResponse(event.target.value)} />
+        </div>
+        <div className="ad-field">
+          <label htmlFor="payment-issue-resolution">Resolution details</label>
+          <textarea id="payment-issue-resolution" maxLength={2000} value={resolutionDetails} onChange={(event) => setResolutionDetails(event.target.value)} />
+        </div>
+        <div className="ad-field">
+          <label htmlFor="payment-issue-note">Internal note (not visible to student)</label>
+          <textarea id="payment-issue-note" maxLength={2000} value={internalNote} onChange={(event) => setInternalNote(event.target.value)} />
+        </div>
+
+        {error && <p className="ad-hint" role="alert">{error}</p>}
+        <div className="ad-modal-actions">
+          <button className="ad-btn ad-btn-outline" onClick={onClose}>Close</button>
+          <button
+            className="ad-btn"
+            disabled={busy !== ""}
+            onClick={() => run("save", () => onSave({
+              status,
+              adminResponse,
+              resolutionDetails,
+              ...(internalNote.trim() ? { internalNote } : {}),
+            }))}
+          >
+            {busy === "save" ? "Saving…" : "Save issue"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* =====================================================================
    ADMIN DASHBOARD
    ===================================================================== */
@@ -220,12 +445,21 @@ export default function Admin({
   const [students, setStudents] = useState([]);
   const [orders, setOrders] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [paymentIssues, setPaymentIssues] = useState([]);
   const [services, setServices] = useState([]);
   const [revenueByDay, setRevenueByDay] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null);
+  const [openPaymentIssue, setOpenPaymentIssue] = useState(null);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [paymentIssueStatus, setPaymentIssueStatus] = useState("All");
+  const [paymentIssueSearch, setPaymentIssueSearch] = useState("");
+  const [referenceInput, setReferenceInput] = useState("");
+  const [verificationReason, setVerificationReason] = useState("");
+  const [referenceResult, setReferenceResult] = useState(null);
+  const [referenceError, setReferenceError] = useState("");
+  const [verifyingReference, setVerifyingReference] = useState(false);
   const [editing, setEditing] = useState(null); // service id being edited
   const [feeDraft, setFeeDraft] = useState("");
   const [toast, setToast] = useState("");
@@ -247,6 +481,23 @@ export default function Admin({
       .catch((error) => flash(error.message))
       .finally(() => setLoading(false));
   }, [flash]);
+
+  useEffect(() => {
+    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      getAdminPaymentIssues({ status: paymentIssueStatus, q: paymentIssueSearch })
+        .then((data) => {
+          if (active) setPaymentIssues(data.issues);
+        })
+        .catch((error) => {
+          if (active) flash(`Payment issues could not be loaded: ${error.message}`);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [paymentIssueSearch, paymentIssueStatus, flash]);
 
   useEffect(() => {
     let active = true;
@@ -288,11 +539,100 @@ export default function Admin({
 
   const studentOf = (id) => students.find((s) => s.id === id);
 
+  const refreshPaymentIssues = async () => {
+    const data = await getAdminPaymentIssues({
+      status: paymentIssueStatus,
+      q: paymentIssueSearch,
+    });
+    setPaymentIssues(data.issues);
+    const selected = data.issues.find((issue) => issue.id === openPaymentIssue?.id);
+    if (selected) setOpenPaymentIssue(selected);
+    return data.issues;
+  };
+
   /* ---- actions ---- */
   const saveOrder = async (order, status, file, remark) => {
     const updated = await updateAdminOrder(order.id, status, file, remark);
     setOrders((items) => items.map((item) => item.id === order.id ? updated : item));
     flash(`${order.id} updated.`);
+  };
+
+  const savePaymentIssue = async (issue, changes) => {
+    const result = await updateAdminPaymentIssue(issue.id, changes);
+    setPaymentIssues((items) => items.map((item) => item.id === issue.id ? result.issue : item));
+    setOpenPaymentIssue(result.issue);
+    flash("Payment issue updated.");
+  };
+
+  const verifyPaymentIssue = async (issue, reason) => {
+    const result = await verifyAdminPaymentIssue(issue.id, reason);
+    await refreshPaymentIssues();
+    if (result.issue) setOpenPaymentIssue(result.issue);
+    flash(result.status === "success"
+      ? "Paystack confirmed the payment and reconciliation completed."
+      : `Paystack reports this payment as ${result.status}.`);
+    return result;
+  };
+
+  const refundPaymentIssue = async (issue, reason) => {
+    const result = await refundAdminPaymentIssue(issue.id, reason);
+    await refreshPaymentIssues();
+    if (result.issue) setOpenPaymentIssue(result.issue);
+    flash(`Refund ${result.refund.status}: ${result.refund.reference}`);
+    return result;
+  };
+
+  const submitRefundBankDetails = async (issue, accountNumber, bankId) => {
+    const result = await submitAdminRefundBankDetails(issue.id, accountNumber, bankId);
+    await refreshPaymentIssues();
+    if (result.issue) setOpenPaymentIssue(result.issue);
+    flash(`Refund ${result.refund.status}: ${result.refund.reference}`);
+    return result;
+  };
+
+  const verifyPaymentReference = async (event) => {
+    event.preventDefault();
+    setReferenceError("");
+    setReferenceResult(null);
+    setVerifyingReference(true);
+    try {
+      const result = await verifyAdminPaymentReference(referenceInput, verificationReason);
+      setReferenceResult(result);
+      setVerificationReason("");
+      if (result.status === "success") {
+        flash(result.wallet?.creditedNow
+          ? "Paystack payment confirmed and wallet credited."
+          : result.request?.createdNow
+            ? "Paystack payment confirmed and service request created."
+            : "Paystack payment confirmed; fulfillment is already recorded.");
+        try {
+          const dashboard = await getAdminDashboardData();
+          setPayments(dashboard.payments);
+          setOrders(dashboard.orders);
+          setRevenueByDay(dashboard.revenueByDay);
+        } catch (error) {
+          flash(`Payment confirmed, but the admin dashboard could not refresh: ${error.message}`);
+        }
+      } else {
+        flash(`Paystack reports this payment as ${result.status}. No wallet credit was made.`);
+      }
+    } catch (error) {
+      setReferenceError(error.message);
+    } finally {
+      setVerifyingReference(false);
+    }
+  };
+
+  const downloadPaymentReceipt = async (issue) => {
+    const blob = await downloadAdminPaymentReceipt(issue.id);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `payment-receipt-${issue.paymentReference}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
   const toggleStudent = async (student) => {
@@ -351,12 +691,19 @@ export default function Admin({
   const filteredStudents = students.filter((s) =>
     `${s.name} ${s.email} ${s.phone}`.toLowerCase().includes(q.trim().toLowerCase())
   );
+  const filteredPaymentIssues = paymentIssues.filter((issue) =>
+    (paymentIssueStatus === "All" || issue.status === paymentIssueStatus) &&
+    `${issue.paymentReference} ${issue.student.name} ${issue.student.email}`
+      .toLowerCase()
+      .includes(paymentIssueSearch.trim().toLowerCase())
+  );
 
   const nav = [
     { id: "overview", label: "Overview", icon: "home" },
     { id: "orders", label: "Orders", icon: "list", badge: stats.pending },
     { id: "students", label: "Students", icon: "users" },
     { id: "payments", label: "Payments", icon: "card" },
+    { id: "payment-issues", label: "Payment Issues", icon: "card", badge: paymentIssues.filter((issue) => !["Resolved", "Rejected"].includes(issue.status)).length },
     { id: "services", label: "Services", icon: "grid" },
     { id: "chat", label: "Live chat", icon: "chat" },
   ];
@@ -501,6 +848,64 @@ export default function Admin({
   const paidPayments = payments.filter((payment) => payment.status === "Paid");
   const Payments = (
     <>
+      <section className="ad-card ad-block ad-payment-verifier">
+        <div className="ad-block-head">
+          <div>
+            <h3>Verify a payment reference</h3>
+            <small className="ad-muted">A confirmed wallet top-up is credited once; a confirmed service payment creates its request.</small>
+          </div>
+        </div>
+        <form className="ad-payment-verify-form" onSubmit={verifyPaymentReference}>
+          <div className="ad-field">
+            <label htmlFor="admin-payment-reference">EduBridge payment reference</label>
+            <input
+              id="admin-payment-reference"
+              maxLength={100}
+              required
+              value={referenceInput}
+              onChange={(event) => setReferenceInput(event.target.value)}
+              placeholder="Paste the payment reference"
+            />
+          </div>
+          <div className="ad-field">
+            <label htmlFor="admin-payment-audit-reason">Audit reason</label>
+            <input
+              id="admin-payment-audit-reason"
+              maxLength={1000}
+              required
+              value={verificationReason}
+              onChange={(event) => setVerificationReason(event.target.value)}
+              placeholder="Why are you checking or reconciling this payment?"
+            />
+          </div>
+          <button className="ad-btn" disabled={verifyingReference}>
+            {verifyingReference ? "Checking Paystack…" : "Verify and credit if successful"}
+          </button>
+        </form>
+        {referenceError && <p className="ad-hint" role="alert">{referenceError}</p>}
+        {referenceResult && (
+          <div className="ad-box ad-reference-result" role="status">
+            <div className="ad-modal-meta">
+              <Badge status={referenceResult.status === "success" ? "Paid" : referenceResult.status === "failed" ? "Failed" : "Pending"} />
+              <strong>{naira(referenceResult.payment.amountKobo / 100)}</strong>
+            </div>
+            <p><strong>{referenceResult.payment.reference}</strong> · {referenceResult.payment.kind} · {referenceResult.payment.currency}</p>
+            {referenceResult.wallet && (
+              <p>
+                Wallet balance: {naira(referenceResult.wallet.balanceKobo / 100)}.
+                {" "}{referenceResult.wallet.creditedNow
+                  ? "This verification posted the wallet credit."
+                  : referenceResult.wallet.creditRecorded
+                    ? "The wallet credit was already recorded; no duplicate credit was added."
+                    : "No wallet credit was posted."}
+              </p>
+            )}
+            {referenceResult.request && (
+              <p>Request {referenceResult.request.id} is {referenceResult.request.status}{referenceResult.request.createdNow ? " (created by this verification)." : "."}</p>
+            )}
+          </div>
+        )}
+      </section>
       <section className="ad-stats ad-stats-3">
         <div className="ad-card ad-stat">
           <span className="ad-stat-ic ad-tone-mint"><Ico n="naira" /></span>
@@ -544,6 +949,59 @@ export default function Admin({
             </div>
           ))}
         </div>
+        )}
+      </section>
+    </>
+  );
+
+  const PaymentIssues = (
+    <>
+      <div className="ad-toolbar">
+        <div className="ad-search">
+          <Ico n="search" s={18} />
+          <input
+            placeholder="Search payment reference or student…"
+            value={paymentIssueSearch}
+            onChange={(event) => setPaymentIssueSearch(event.target.value)}
+          />
+        </div>
+        <div className="ad-tabs">
+          {["All", "Submitted", "Under Review", "Payment Confirmed", "Resolved", "Rejected"].map((item) => (
+            <button key={item} className={paymentIssueStatus === item ? "is-active" : ""} onClick={() => setPaymentIssueStatus(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      <section className="ad-card ad-block">
+        {paymentIssues.length === 0 ? (
+          <div className="ad-empty">No payment issues have been reported.</div>
+        ) : filteredPaymentIssues.length === 0 ? (
+          <div className="ad-empty">No payment issues match this search or status.</div>
+        ) : (
+          <div className="ad-table">
+            <div className="ad-row ad-row-head ad-row-pay">
+              <div className="ad-cell">Reference / issue</div>
+              <div className="ad-cell">Student</div>
+              <div className="ad-cell">Amount</div>
+              <div className="ad-cell">Status</div>
+              <div className="ad-cell" />
+            </div>
+            {filteredPaymentIssues.map((issue) => (
+              <div className="ad-row ad-row-pay" key={issue.id}>
+                <div className="ad-cell ad-cell-main">
+                  <strong>{issue.paymentReference}</strong>
+                  <small>{issue.category.replace(/_/g, " ")}</small>
+                </div>
+                <div className="ad-cell" data-label="Student">{issue.student.name}<small>{issue.student.email}</small></div>
+                <div className="ad-cell" data-label="Amount">{naira(issue.amountKobo / 100)}</div>
+                <div className="ad-cell" data-label="Status"><Badge status={issue.status} /></div>
+                <div className="ad-cell ad-cell-act">
+                  <button className="ad-btn ad-btn-sm ad-btn-outline" onClick={() => setOpenPaymentIssue(issue)}>Review</button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </section>
     </>
@@ -620,6 +1078,7 @@ export default function Admin({
     orders: Orders,
     students: Students,
     payments: Payments,
+    "payment-issues": PaymentIssues,
     services: Services,
     chat: <SupportChat mode="admin" />,
   };
@@ -673,6 +1132,18 @@ export default function Admin({
           student={studentOf(open.studentId)}
           onClose={() => setOpen(null)}
           onSave={saveOrder}
+        />
+      )}
+
+      {openPaymentIssue && (
+        <PaymentIssueModal
+          issue={openPaymentIssue}
+          onClose={() => setOpenPaymentIssue(null)}
+          onSave={(changes) => savePaymentIssue(openPaymentIssue, changes)}
+          onVerify={(reason) => verifyPaymentIssue(openPaymentIssue, reason)}
+          onRefund={(reason) => refundPaymentIssue(openPaymentIssue, reason)}
+          onSubmitRefundBankDetails={(accountNumber, bankId) => submitRefundBankDetails(openPaymentIssue, accountNumber, bankId)}
+          onReceipt={() => downloadPaymentReceipt(openPaymentIssue)}
         />
       )}
 

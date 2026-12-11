@@ -684,6 +684,50 @@
   animation: ad-up 0.3s ease both;
 }
 
+.ad-payment-issue-modal {
+  max-width: 720px;
+}
+
+.ad-payment-note {
+  display: grid;
+  gap: 5px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.ad-payment-note small {
+  color: var(--navy-40);
+  font-size: 0.74rem;
+}
+
+.ad-payment-verifier {
+  display: grid;
+  gap: 14px;
+}
+
+.ad-payment-verify-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.ad-payment-verify-form .ad-field {
+  margin: 0;
+}
+
+.ad-reference-result {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.ad-reference-result p {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
 @keyframes ad-up {
   from { transform: translateY(40px); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -1000,6 +1044,12 @@
   .ad-breakdown li {
     grid-template-columns: 118px 1fr 22px;
     gap: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ad-payment-verify-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
