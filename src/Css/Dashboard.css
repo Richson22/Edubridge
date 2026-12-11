@@ -1209,6 +1209,31 @@
   animation: db-up 0.3s ease both;
 }
 
+.db-modal-olevel {
+  max-width: 760px;
+}
+
+.db-modal-admission {
+  max-width: 920px;
+}
+
+.db-admission-notice {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(8, 126, 139, 0.15);
+  border-radius: 12px;
+  background: #e4f8fc;
+  color: #155967;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.db-admission-notice .db-link {
+  color: #155967;
+  font: inherit;
+  text-decoration: underline;
+}
+
 @keyframes db-up {
   from { transform: translateY(40px); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -1241,6 +1266,91 @@
   margin-top: 20px;
 }
 
+.db-form-section {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+}
+
+.db-form-section h4 {
+  color: var(--teal);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.db-form-section p {
+  color: var(--navy-60);
+  font-size: 0.84rem;
+}
+
+.db-admission-intro {
+  grid-column: 1 / -1;
+  color: var(--navy-60);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.db-admission-confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--navy);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.db-admission-confirm input,
+.db-checkbox-field input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--teal);
+}
+
+.db-admission-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.db-btn-admission-accept {
+  background: #65b693;
+}
+
+.db-btn-admission-reject {
+  background: #e87583;
+}
+
+.db-btn-admission-accept.is-selected,
+.db-btn-admission-reject.is-selected {
+  outline: 3px solid rgba(16, 42, 67, 0.18);
+  outline-offset: 2px;
+}
+
+.db-admission-actions .db-btn:disabled {
+  cursor: not-allowed;
+}
+
+.db-admission-choice-note {
+  grid-column: 1 / -1;
+  color: var(--teal);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.db-olevel-code-link {
+  color: var(--teal) !important;
+  overflow-wrap: anywhere;
+  text-decoration: underline !important;
+}
+
 .db-field {
   display: grid;
   gap: 6px;
@@ -1271,6 +1381,21 @@
   font-size: 0.93rem;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.db-field input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  padding: 0;
+  accent-color: var(--teal);
+}
+
+.db-checkbox-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.84rem;
+  line-height: 1.5;
 }
 
 .db-field input:focus,
@@ -1410,6 +1535,14 @@
   .db-modal {
     border-radius: 28px;
     padding: 32px 30px 30px;
+  }
+
+  .db-form-grid.db-olevel-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .db-form-grid.db-admission-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

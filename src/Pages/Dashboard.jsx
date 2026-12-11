@@ -72,32 +72,6 @@ const NIN_CATEGORIES = {
   ],
 };
 
-const OLEVEL_BASE_FIELDS = [
-  f.regNo,
-  { name: "exam", label: "Examination", type: "select", options: ["WAEC", "NECO", "NABTEB"] },
-  { name: "examNo", label: "Examination Number", placeholder: "Enter examination number" },
-  { name: "examYear", label: "Examination Year", type: "number", placeholder: "e.g. 2025", min: 1990, inputMode: "numeric" },
-];
-
-const DEFAULT_SERVICES = [
-  { id: "s1", cat: "JAMB", icon: "book", title: "JAMB Admission Letter", desc: "Get your JAMB admission letter.", fields: [f.regNo, f.email] },
-  { id: "s2", cat: "JAMB", icon: "book", title: "JAMB Original Result", desc: "Access your original JAMB result.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
-  { id: "s3", cat: "JAMB", icon: "book", title: "JAMB Result on CAPS", desc: "Check your result on CAPS.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
-  { id: "s4", cat: "JAMB", icon: "book", title: "JAMB Reprinting Services", desc: "Reprint your JAMB documents.", fields: [f.regNo, f.jambYear, { name: "document", label: "Document to Reprint", type: "select", options: ["Result Slip", "Registration Slip", "Admission Letter"] }, f.email] },
-  { id: "s5", cat: "JAMB", icon: "book", title: "Change of Course (Payment Only)", desc: "Payment for JAMB change of course.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Preferred Institution", placeholder: "Institution name" }, { name: "course", label: "Preferred Course", placeholder: "Course name" }, f.phone] },
-  { id: "s6", cat: "JAMB", icon: "book", title: "Retrieve JAMB Profile Code", desc: "Recover your JAMB profile code.", fields: [f.fullName, f.jambPhone, f.jambYear, f.email] },
-  { id: "s7", cat: "JAMB", icon: "book", title: "Retrieve JAMB Registration Number", desc: "Recover your JAMB registration number.", fields: [f.fullName, f.jambPhone, f.email, f.jambYear] },
-  { id: "s8", cat: "Admission", icon: "admission", title: "Check Admission Status", desc: "See where your admission stands.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Institution Applied To", placeholder: "Institution name" }, f.email] },
-  { id: "s9", cat: "Admission", icon: "admission", title: "Admission Status With Picture", desc: "Admission status with your picture.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Institution Applied To", placeholder: "Institution name" }, f.email] },
-  { id: "s10", cat: "Admission", icon: "admission", title: "Accept or Reject Admission", desc: "Respond to your admission offer.", fields: [f.regNo, f.jambYear, { name: "choice", label: "Admission Response", type: "select", options: ["Accept", "Reject"] }, f.phone] },
-  { id: "s11", cat: "O’Level", icon: "file", title: "O’Level Upload", desc: "Upload your O’Level results.", fields: [...OLEVEL_BASE_FIELDS, { name: "resultFile", label: "O’Level Result File", type: "file", accept: ".pdf,.jpg,.jpeg,.png", helpText: "Upload a clear image or PDF of your result." }, f.email] },
-  { id: "s12", cat: "O’Level", icon: "file", title: "O’Level Confirmation", desc: "Confirm your O’Level results.", fields: [...OLEVEL_BASE_FIELDS, f.email] },
-  { id: "s13", cat: "NIN", icon: "idcard", title: "NIN Validation", desc: "Validate your NIN.", fields: [NIN_CATEGORIES, f.nin] },
-  { id: "s14", cat: "PIN", icon: "card", title: "PIN Vending", desc: "Buy supported examination PINs.", fields: [{ name: "pinType", label: "Examination PIN", type: "select", options: ["WAEC", "NECO", "NABTEB", "JAMB"] }, { name: "quantity", label: "Quantity", type: "number", placeholder: "1", min: 1 }, f.email, f.phone] },
-];
-
-const CATEGORIES = ["All", "JAMB", "Admission", "O’Level", "NIN", "PIN"];
-
 const CANDIDATE_ID_OPTIONS = [
   {
     value: "registrationNumber",
@@ -133,6 +107,53 @@ const ADMISSION_TYPES = [
   "Part Time",
   "Others",
 ];
+
+const OLEVEL_BASE_FIELDS = [
+  f.regNo,
+  { name: "exam", label: "Examination", type: "select", options: ["WAEC", "NECO", "NABTEB"] },
+  { name: "examNo", label: "Examination Number", placeholder: "Enter examination number" },
+  { name: "examYear", label: "Examination Year", type: "number", placeholder: "e.g. 2025", min: 1990, inputMode: "numeric" },
+];
+
+const OLEVEL_UPLOAD_FIELDS = [
+  { name: "identifyBy", label: "Identify Candidate By", type: "select", options: CANDIDATE_ID_OPTIONS },
+  { name: "candidateIdentifier", label: "Candidate Identifier", placeholder: "Enter candidate identifier" },
+  { name: "jambYear", label: "JAMB Year", type: "number", placeholder: "e.g. 2026", min: 2000, inputMode: "numeric" },
+  f.candidateName,
+  { name: "jambType", label: "JAMB Type", type: "select", options: ["UTME", "DE"] },
+  { name: "verificationCode", label: "Purchased Verification Code", placeholder: "Enter the code you purchased" },
+];
+
+const ADMISSION_DECISION_FIELDS = [
+  { name: "identifyBy", label: "Identify Candidate By", type: "select", options: CANDIDATE_ID_OPTIONS },
+  { name: "candidateIdentifier", label: "Candidate Identifier", placeholder: "Enter candidate identifier" },
+  f.jambYear,
+  f.candidateName,
+  { name: "admissionType", label: "Admission Type", type: "select", options: ADMISSION_TYPES },
+  { name: "institution", label: "Institution", placeholder: "Institution shown on JAMB CAPS" },
+  { name: "course", label: "Course Offered", placeholder: "Course shown on JAMB CAPS" },
+  { name: "confirmAdmission", label: "I confirm the admission offer details are correct.", type: "checkbox" },
+  { name: "choice", label: "Admission Response", type: "select", options: ["ACCEPT", "REJECT"] },
+];
+
+const DEFAULT_SERVICES = [
+  { id: "s1", cat: "JAMB", icon: "book", title: "JAMB Admission Letter", desc: "Get your JAMB admission letter.", fields: [f.regNo, f.email] },
+  { id: "s2", cat: "JAMB", icon: "book", title: "JAMB Original Result", desc: "Access your original JAMB result.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
+  { id: "s3", cat: "JAMB", icon: "book", title: "JAMB Result on CAPS", desc: "Check your result on CAPS.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
+  { id: "s4", cat: "JAMB", icon: "book", title: "JAMB Reprinting Services", desc: "Reprint your JAMB documents.", fields: [f.regNo, f.jambYear, { name: "document", label: "Document to Reprint", type: "select", options: ["Result Slip", "Registration Slip", "Admission Letter"] }, f.email] },
+  { id: "s5", cat: "JAMB", icon: "book", title: "Change of Course (Payment Only)", desc: "Payment for JAMB change of course.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Preferred Institution", placeholder: "Institution name" }, { name: "course", label: "Preferred Course", placeholder: "Course name" }, f.phone] },
+  { id: "s6", cat: "JAMB", icon: "book", title: "Retrieve JAMB Profile Code", desc: "Recover your JAMB profile code.", fields: [f.fullName, f.jambPhone, f.jambYear, f.email] },
+  { id: "s7", cat: "JAMB", icon: "book", title: "Retrieve JAMB Registration Number", desc: "Recover your JAMB registration number.", fields: [f.fullName, f.jambPhone, f.email, f.jambYear] },
+  { id: "s8", cat: "Admission", icon: "admission", title: "Check Admission Status", desc: "See where your admission stands.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Institution Applied To", placeholder: "Institution name" }, f.email] },
+  { id: "s9", cat: "Admission", icon: "admission", title: "Admission Status With Picture", desc: "Admission status with your picture.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Institution Applied To", placeholder: "Institution name" }, f.email] },
+  { id: "s10", cat: "Admission", icon: "admission", title: "Accept or Reject Admission", desc: "Fill in candidate details, click Validate, then choose ACCEPT or REJECT.", fields: ADMISSION_DECISION_FIELDS },
+  { id: "s11", cat: "O’Level", icon: "file", title: "O’Level Upload", desc: "Upload your O’Level results.", fields: OLEVEL_UPLOAD_FIELDS },
+  { id: "s12", cat: "O’Level", icon: "file", title: "O’Level Confirmation", desc: "Confirm your O’Level results.", fields: [...OLEVEL_BASE_FIELDS, f.email] },
+  { id: "s13", cat: "NIN", icon: "idcard", title: "NIN Validation", desc: "Validate your NIN.", fields: [NIN_CATEGORIES, f.nin] },
+  { id: "s14", cat: "PIN", icon: "card", title: "PIN Vending", desc: "Buy supported examination PINs.", fields: [{ name: "pinType", label: "Examination PIN", type: "select", options: ["WAEC", "NECO", "NABTEB", "JAMB"] }, { name: "quantity", label: "Quantity", type: "number", placeholder: "1", min: 1 }, f.email, f.phone] },
+];
+
+const CATEGORIES = ["All", "JAMB", "Admission", "O’Level", "NIN", "PIN"];
 
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
 const notificationTime = (value) => {
@@ -274,35 +295,52 @@ function EditRequestModal({ request, onClose, onSave }) {
               const label = field?.label || name.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
               const fieldId = `edit-request-${name}`;
               const fieldValue = String(value ?? "");
+              const options = (field?.options || []).map((option) =>
+                typeof option === "string" ? { value: option, label: option } : option
+              );
               const updateValue = (nextValue) => {
                 setDetails((current) => ({ ...current, [name]: nextValue }));
               };
 
               return (
                 <div className="db-field" key={name}>
-                  <label htmlFor={fieldId}>{label}</label>
-                  {field?.type === "select" ? (
-                    <select
-                      id={fieldId}
-                      required={field.required !== false}
-                      value={fieldValue}
-                      onChange={(event) => updateValue(event.target.value)}
-                    >
-                      {!field.options.includes(fieldValue) && <option value={fieldValue}>{fieldValue}</option>}
-                      {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
+                  {field?.type === "checkbox" ? (
+                    <label className="db-checkbox-field" htmlFor={fieldId}>
+                      <input
+                        checked={Boolean(value)}
+                        id={fieldId}
+                        type="checkbox"
+                        onChange={(event) => updateValue(event.target.checked)}
+                      />
+                      <span>{label}</span>
+                    </label>
                   ) : (
-                    <input
-                      id={fieldId}
-                      inputMode={field?.inputMode}
-                      maxLength={2000}
-                      min={field?.min}
-                      pattern={field?.pattern}
-                      required={field?.required !== false}
-                      type={["email", "number", "tel"].includes(field?.type) ? field.type : "text"}
-                      value={fieldValue}
-                      onChange={(event) => updateValue(event.target.value)}
-                    />
+                    <>
+                      <label htmlFor={fieldId}>{label}</label>
+                      {field?.type === "select" ? (
+                        <select
+                          id={fieldId}
+                          required={field.required !== false}
+                          value={fieldValue}
+                          onChange={(event) => updateValue(event.target.value)}
+                        >
+                          {!options.some((option) => option.value === fieldValue) && <option value={fieldValue}>{fieldValue}</option>}
+                          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </select>
+                      ) : (
+                        <input
+                          id={fieldId}
+                          inputMode={field?.inputMode}
+                          maxLength={2000}
+                          min={field?.min}
+                          pattern={field?.pattern}
+                          required={field.required !== false}
+                          type={["email", "number", "tel"].includes(field?.type) ? field.type : "text"}
+                          value={fieldValue}
+                          onChange={(event) => updateValue(event.target.value)}
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -321,10 +359,17 @@ function EditRequestModal({ request, onClose, onSave }) {
   );
 }
 
-function RequestModal({ service, initialValues, walletBalance, walletLoading, onClose, onSubmit, onFundWallet }) {
+function RequestModal({ service, initialValues, walletBalance, walletLoading, onClose, onSubmit, onFundWallet, onCheckAdmissionStatus }) {
   const isAdmissionLetter = service.title === "JAMB Admission Letter";
+  const isAdmissionDecision = service.id === "s10";
+  const isOLevelUpload = service.id === "s11";
   const [values, setValues] = useState(
-    initialValues || (isAdmissionLetter ? { identifyBy: CANDIDATE_ID_OPTIONS[0].value } : {})
+    initialValues || ((isAdmissionLetter || isOLevelUpload || isAdmissionDecision)
+      ? {
+          identifyBy: CANDIDATE_ID_OPTIONS[0].value,
+          ...(isAdmissionDecision ? { confirmAdmission: false, choice: "" } : {}),
+        }
+      : {})
   );
   const [candidateCheck, setCandidateCheck] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -336,13 +381,25 @@ function RequestModal({ service, initialValues, walletBalance, walletLoading, on
     CANDIDATE_ID_OPTIONS.find((option) => option.value === values.identifyBy) ||
     CANDIDATE_ID_OPTIONS[0];
 
+  const updateAdmissionField = (field, value) => {
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === "identifyBy" ? { candidateIdentifier: "" } : {}),
+      choice: "",
+    }));
+    setCandidateCheck(null);
+  };
+
   const validateCandidate = () => {
     const identifier = values.candidateIdentifier?.trim();
 
     if (!identifier) {
       setCandidateCheck({
         type: "error",
-        message: `Enter ${selectedIdentifier.label} before validating.`,
+        message: isAdmissionDecision
+          ? "Enter the candidate’s details first."
+          : `Enter ${selectedIdentifier.label} before validating.`,
       });
       return;
     }
@@ -369,9 +426,28 @@ function RequestModal({ service, initialValues, walletBalance, walletLoading, on
       return;
     }
 
+    if (isAdmissionDecision) {
+      const jambYear = Number(values.jambYear);
+      if (
+        !Number.isInteger(jambYear) ||
+        jambYear < 2000 ||
+        !values.admissionType ||
+        !values.institution?.trim() ||
+        !values.course?.trim()
+      ) {
+        setCandidateCheck({
+          type: "error",
+          message: "Complete the JAMB year, admission type, institution and course before validating.",
+        });
+        return;
+      }
+    }
+
     setCandidateCheck({
       type: "success",
-      message: "Identifier format checked. This does not verify details on the JAMB portal.",
+      message: isAdmissionDecision
+        ? "Candidate details checked. This does not confirm an admission offer on the JAMB portal."
+        : "Identifier format checked. This does not verify details on the JAMB portal.",
     });
   };
 
@@ -384,6 +460,19 @@ function RequestModal({ service, initialValues, walletBalance, walletLoading, on
         type: "error",
         message: "Validate the candidate identifier before submitting.",
       });
+      return;
+    }
+
+    if (isAdmissionDecision && candidateCheck?.type !== "success") {
+      setCandidateCheck({
+        type: "error",
+        message: "Validate the candidate’s details before choosing ACCEPT or REJECT.",
+      });
+      return;
+    }
+
+    if (isAdmissionDecision && (!values.choice || !values.confirmAdmission)) {
+      setPaymentError("Confirm the admission offer and choose ACCEPT or REJECT before continuing.");
       return;
     }
 
@@ -409,7 +498,7 @@ function RequestModal({ service, initialValues, walletBalance, walletLoading, on
 
   return (
     <div className="db-modal-back" onClick={onClose}>
-      <div className="db-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div className={`db-modal ${isOLevelUpload ? "db-modal-olevel" : ""} ${isAdmissionDecision ? "db-modal-admission" : ""}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <button className="db-modal-x" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
 
         <form onSubmit={submit}>
@@ -417,8 +506,295 @@ function RequestModal({ service, initialValues, walletBalance, walletLoading, on
             <h3>{service.title}</h3>
             <p className="db-muted">{service.desc}</p>
 
-            <div className="db-form-grid">
-              {isAdmissionLetter ? (
+            {isAdmissionDecision && (
+              <div className="db-admission-notice" role="note">
+                Not sure of your admission status yet? Request a{" "}
+                <button className="db-link" onClick={onCheckAdmissionStatus} type="button">
+                  Check Admission Status
+                </button>{" "}
+                first.
+              </div>
+            )}
+
+            <div className={`db-form-grid ${isOLevelUpload ? "db-olevel-form" : ""} ${isAdmissionDecision ? "db-admission-form" : ""}`}>
+              {isAdmissionDecision ? (
+                <>
+                  <p className="db-admission-intro">
+                    Fill in the candidate’s details and the Institution and Course exactly as your JAMB CAPS page shows them.
+                  </p>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-identify-by">Identify Candidate By</label>
+                    <select
+                      id="f-admission-identify-by"
+                      value={values.identifyBy}
+                      onChange={(event) => updateAdmissionField("identifyBy", event.target.value)}
+                    >
+                      {CANDIDATE_ID_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                    <small>Pick whichever detail you have.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-candidate-identifier">{selectedIdentifier.label}</label>
+                    <input
+                      autoComplete="off"
+                      id="f-admission-candidate-identifier"
+                      placeholder={selectedIdentifier.value === "registrationNumber"
+                        ? "Enter JAMB Registration Number (Recommended)"
+                        : selectedIdentifier.placeholder}
+                      required
+                      type={selectedIdentifier.type}
+                      value={values.candidateIdentifier || ""}
+                      onChange={(event) => updateAdmissionField("candidateIdentifier", event.target.value)}
+                    />
+                    <small>Double-check this — a wrong value delays your request.</small>
+                    <div className="db-validate-row">
+                      <button
+                        className="db-btn db-btn-sm db-btn-outline"
+                        onClick={validateCandidate}
+                        type="button"
+                      >
+                        Validate
+                      </button>
+                      <span>Click Validate before choosing ACCEPT or REJECT.</span>
+                    </div>
+                    {candidateCheck && (
+                      <p
+                        className={`db-candidate-check db-candidate-check-${candidateCheck.type}`}
+                        role={candidateCheck.type === "error" ? "alert" : "status"}
+                      >
+                        {candidateCheck.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-jamb-year">JAMB Year</label>
+                    <input
+                      id="f-admission-jamb-year"
+                      inputMode="numeric"
+                      min="2000"
+                      placeholder="e.g. 2026"
+                      required
+                      type="number"
+                      value={values.jambYear || ""}
+                      onChange={(event) => updateAdmissionField("jambYear", event.target.value)}
+                    />
+                    <small>The year the candidate registered for JAMB.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-candidate-name">Name of Candidate (Optional)</label>
+                    <input
+                      id="f-admission-candidate-name"
+                      placeholder="Full name as registered"
+                      value={values.candidateName || ""}
+                      onChange={(event) => updateAdmissionField("candidateName", event.target.value)}
+                    />
+                    <small>Helps us confirm we have the right candidate.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-type">Admission Type</label>
+                    <select
+                      id="f-admission-type"
+                      required
+                      value={values.admissionType || ""}
+                      onChange={(event) => updateAdmissionField("admissionType", event.target.value)}
+                    >
+                      <option value="" disabled>-- Select --</option>
+                      {ADMISSION_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                    </select>
+                    <small>Which admission page on JAMB CAPS should we check?</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-institution">Institution</label>
+                    <input
+                      id="f-admission-institution"
+                      placeholder="Institution shown on JAMB CAPS"
+                      required
+                      value={values.institution || ""}
+                      onChange={(event) => updateAdmissionField("institution", event.target.value)}
+                    />
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-admission-course">Course Offered</label>
+                    <input
+                      id="f-admission-course"
+                      placeholder="Course shown on JAMB CAPS"
+                      required
+                      value={values.course || ""}
+                      onChange={(event) => updateAdmissionField("course", event.target.value)}
+                    />
+                  </div>
+
+                  <label className="db-admission-confirm">
+                    <input
+                      checked={Boolean(values.confirmAdmission)}
+                      required
+                      type="checkbox"
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        confirmAdmission: event.target.checked,
+                        choice: event.target.checked ? current.choice : "",
+                      }))}
+                    />
+                    <span>
+                      I confirm I have been offered admission into this institution and course. If JAMB shows no such offer, my request will be marked Not Successful and the fee is not refunded.
+                    </span>
+                  </label>
+
+                  <div className="db-admission-actions">
+                    {["ACCEPT", "REJECT"].map((choice) => (
+                      <button
+                        key={choice}
+                        aria-pressed={values.choice === choice}
+                        className={`db-btn db-btn-admission-${choice.toLowerCase()} ${values.choice === choice ? "is-selected" : ""}`}
+                        disabled={candidateCheck?.type !== "success" || !values.confirmAdmission}
+                        onClick={() => setValues((current) => ({ ...current, choice }))}
+                        type="button"
+                      >
+                        {choice}
+                      </button>
+                    ))}
+                  </div>
+
+                  {values.choice && (
+                    <p className="db-admission-choice-note" role="status">
+                      {values.choice} selected. Choose a payment method below to submit your request.
+                    </p>
+                  )}
+                </>
+              ) : isOLevelUpload ? (
+                <>
+                  <div className="db-form-section">
+                    <h4>Candidate Details</h4>
+                    <p>We use this to locate the candidate on the JAMB portal.</p>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-identify-by">Identify Candidate By</label>
+                    <select
+                      id="f-olevel-identify-by"
+                      value={values.identifyBy}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        identifyBy: event.target.value,
+                        candidateIdentifier: "",
+                      }))}
+                    >
+                      {CANDIDATE_ID_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                    <small>Pick whichever detail you have.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-candidate-identifier">{selectedIdentifier.label}</label>
+                    <input
+                      autoComplete="off"
+                      id="f-olevel-candidate-identifier"
+                      placeholder={selectedIdentifier.value === "registrationNumber"
+                        ? "Enter JAMB Registration Number (Recommended)"
+                        : selectedIdentifier.placeholder}
+                      required
+                      type={selectedIdentifier.type}
+                      value={values.candidateIdentifier || ""}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        candidateIdentifier: event.target.value,
+                      }))}
+                    />
+                    <small>Double-check this — a wrong value delays your request.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-jamb-year">JAMB Year</label>
+                    <input
+                      id="f-olevel-jamb-year"
+                      inputMode="numeric"
+                      min="2000"
+                      placeholder="e.g. 2026"
+                      required
+                      type="number"
+                      value={values.jambYear || ""}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        jambYear: event.target.value,
+                      }))}
+                    />
+                    <small>The year the candidate registered for JAMB.</small>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-candidate-name">Name of Candidate (Optional)</label>
+                    <input
+                      id="f-olevel-candidate-name"
+                      placeholder="Full name as registered"
+                      value={values.candidateName || ""}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        candidateName: event.target.value,
+                      }))}
+                    />
+                    <small>Helps us confirm we have the right candidate.</small>
+                  </div>
+
+                  <div className="db-form-section db-form-section-sub">
+                    <h4>O’Level Details</h4>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-jamb-type">JAMB Type</label>
+                    <select
+                      id="f-olevel-jamb-type"
+                      required
+                      value={values.jambType || ""}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        jambType: event.target.value,
+                      }))}
+                    >
+                      <option value="" disabled>-- Select --</option>
+                      <option value="UTME">UTME</option>
+                      <option value="DE">DE</option>
+                    </select>
+                  </div>
+
+                  <div className="db-field">
+                    <label htmlFor="f-olevel-verification-code">Purchased Verification Code</label>
+                    <input
+                      autoComplete="off"
+                      id="f-olevel-verification-code"
+                      placeholder="Enter the code you purchased"
+                      required
+                      value={values.verificationCode || ""}
+                      onChange={(event) => setValues((current) => ({
+                        ...current,
+                        verificationCode: event.target.value,
+                      }))}
+                    />
+                    <small>
+                      Buy your verification code here:{" "}
+                      <a
+                        className="db-olevel-code-link"
+                        href="https://buyresultsverificationcode.ng/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        https://buyresultsverificationcode.ng/
+                      </a>
+                    </small>
+                  </div>
+
+                </>
+              ) : isAdmissionLetter ? (
                 <>
                   <div className="db-field">
                     <label htmlFor="f-identify-by">Identify Candidate By</label>
@@ -936,6 +1312,13 @@ export default function Dashboard({
   const closeService = () => {
     setSelected(null);
     setFormInitialValues(null);
+  };
+
+  const openAdmissionStatusService = () => {
+    const admissionStatusService = services.find((service) => service.id === "s8");
+    closeService();
+    if (admissionStatusService) openService(admissionStatusService);
+    else go("services");
   };
 
   /* ---- actions ---- */
@@ -1557,6 +1940,7 @@ export default function Dashboard({
           onClose={closeService}
           onSubmit={requestPayment}
           onFundWallet={fundWalletForRequest}
+          onCheckAdmissionStatus={openAdmissionStatusService}
         />
       )}
 

@@ -44,6 +44,34 @@ const sClass = (s) =>
   ({ Completed: "done", Paid: "done", Credited: "done", Refunded: "rejected", Pending: "pending", Failed: "rejected", "In Progress": "progress", Rejected: "rejected", Cancelled: "rejected" }[s] || "progress");
 const STATUSES = ["In Progress", "Completed", "Rejected"];
 const ORDER_FILTER_STATUSES = [...STATUSES, "Cancelled"];
+const ORDER_DETAIL_LABELS = {
+  identifyBy: "Candidate identified by",
+  candidateIdentifier: "Candidate identifier",
+  jambYear: "JAMB year",
+  candidateName: "Candidate name",
+  admissionType: "Admission type",
+  institution: "Institution",
+  course: "Course offered",
+  confirmAdmission: "Admission offer confirmed",
+  choice: "Requested action",
+};
+const CANDIDATE_ID_LABELS = {
+  registrationNumber: "JAMB Registration Number",
+  profileCode: "JAMB Profile Code",
+  phoneNumber: "JAMB Phone Number",
+  email: "JAMB Email",
+};
+
+function orderDetailLabel(key) {
+  return ORDER_DETAIL_LABELS[key] || key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function orderDetailValue(key, value) {
+  if (key === "identifyBy") return CANDIDATE_ID_LABELS[value] || value;
+  if (key === "confirmAdmission") return value ? "Confirmed by student" : "Not confirmed";
+  if (key === "choice") return value || "Not selected";
+  return value == null || value === "" ? "—" : String(value);
+}
 
 const Badge = ({ status }) => <span className={`ad-badge ad-badge-${sClass(status)}`}>{status}</span>;
 
@@ -131,7 +159,7 @@ function OrderModal({ order, student, onClose, onSave }) {
           <h4>Submitted information</h4>
           <dl className="ad-dl">
             {Object.entries(order.details || {}).map(([k, v]) => (
-              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              <div key={k}><dt>{orderDetailLabel(k)}</dt><dd>{orderDetailValue(k, v)}</dd></div>
             ))}
           </dl>
         </div>
