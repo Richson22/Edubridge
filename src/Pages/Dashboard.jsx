@@ -147,11 +147,33 @@ const ADMISSION_DECISION_FIELDS = [
   { name: "choice", label: "Admission Response", type: "select", options: ["ACCEPT", "REJECT"] },
 ];
 
+const JAMB_REPRINTING_DOCUMENTS = [
+  "Result Slip",
+  "Original Result Slip",
+  "Registration Slip",
+  "Admission Letter",
+  "Accept Transfer Approval",
+  "Accept Undisclosed Admission",
+  "Change of Course Slip",
+  "Check Transfer Admission Status",
+  "DE A-Level Confirmation",
+  "DE Slip (JAMB Biodata Page on CAPS)",
+  "JAMB Indemnity Form",
+  "JAMB Matriculation List",
+  "JAMB Result Score on CAPS",
+  "Mock Exam Slip",
+  "NIPED Status of Direct Entry",
+  "Recover JAMB Email",
+  "Transfer Approval Confirmation",
+  "UTME Exam Slip",
+  "UTME Supplementary Exam Slip",
+];
+
 const DEFAULT_SERVICES = [
   { id: "s1", cat: "JAMB", icon: "book", title: "JAMB Admission Letter", desc: "Get your JAMB admission letter.", fields: [f.regNo, f.email] },
   { id: "s2", cat: "JAMB", icon: "book", title: "JAMB Original Result", desc: "Access your original JAMB result.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
   { id: "s3", cat: "JAMB", icon: "book", title: "JAMB Result on CAPS", desc: "Check your result on CAPS.", fields: [f.regNo, f.jambYear, f.candidateName, f.email] },
-  { id: "s4", cat: "JAMB", icon: "book", title: "JAMB Reprinting Services", desc: "Reprint your JAMB documents.", fields: [f.regNo, f.jambYear, { name: "document", label: "Document to Reprint", type: "select", options: ["Result Slip", "Registration Slip", "Admission Letter"] }, f.email] },
+  { id: "s4", cat: "JAMB", icon: "book", title: "JAMB Reprinting Services", desc: "Reprint your JAMB documents.", fields: [f.regNo, f.jambYear, { name: "document", label: "Document to Reprint", type: "select", options: JAMB_REPRINTING_DOCUMENTS }, f.email] },
   { id: "s5", cat: "JAMB", icon: "book", title: "Change of Course (Payment Only)", desc: "Payment for JAMB change of course.", fields: [f.regNo, f.jambYear, { name: "institution", label: "Preferred Institution", placeholder: "Institution name" }, { name: "course", label: "Preferred Course", placeholder: "Course name" }, f.phone] },
   { id: "s6", cat: "JAMB", icon: "book", title: "Retrieve JAMB Profile Code", desc: "Recover your JAMB profile code.", fields: [f.fullName, f.jambPhone, f.jambYear, f.email] },
   { id: "s7", cat: "JAMB", icon: "book", title: "Retrieve JAMB Registration Number", desc: "Recover your JAMB registration number.", fields: [f.fullName, f.jambPhone, f.email, f.jambYear] },
