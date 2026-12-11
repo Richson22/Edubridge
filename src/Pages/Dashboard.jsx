@@ -764,6 +764,8 @@ export default function Dashboard({
   const [editingRequest, setEditingRequest] = useState(null);
   const [requestActionId, setRequestActionId] = useState("");
   const [walletBalance, setWalletBalance] = useState(0);
+  const [totalAdded, setTotalAdded] = useState(0);
+  const [totalSpent, setTotalSpent] = useState(0);
   const [walletTransactions, setWalletTransactions] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [fundAmount, setFundAmount] = useState("");
@@ -791,6 +793,8 @@ export default function Dashboard({
       };
     }));
     setWalletBalance(data.wallet.balanceKobo / 100);
+    setTotalAdded(data.summary.totalAddedKobo / 100);
+    setTotalSpent(data.summary.totalSpentKobo / 100);
     setWalletTransactions(data.wallet.transactions.map((transaction) => ({
       id: transaction.id,
       reference: transaction.reference,
@@ -956,6 +960,7 @@ export default function Dashboard({
         item.id === request.id ? { ...item, status: result.request.status } : item
       ));
       setWalletBalance(result.balanceKobo / 100);
+      setTotalSpent((current) => Math.max(0, current - request.amount));
       setWalletTransactions((current) => [{
         id: result.refund.id,
         reference: result.refund.reference,
@@ -1126,6 +1131,19 @@ export default function Dashboard({
           <strong>{accountLoading ? "Loading…" : naira(walletBalance)}</strong>
         </div>
         <button className="db-btn db-btn-mint" onClick={() => go("wallet")}>Fund wallet</button>
+      </section>
+
+      <section className="db-financial-summary" aria-label="Payment totals">
+        <div className="db-card db-financial-stat">
+          <span>Total added to wallet</span>
+          <strong>{accountLoading ? "Loading…" : naira(totalAdded)}</strong>
+          <small>Confirmed wallet top-ups</small>
+        </div>
+        <div className="db-card db-financial-stat">
+          <span>Total spent</span>
+          <strong>{accountLoading ? "Loading…" : naira(totalSpent)}</strong>
+          <small>Service payments by Wallet or Paystack</small>
+        </div>
       </section>
 
       <section className="db-stats">

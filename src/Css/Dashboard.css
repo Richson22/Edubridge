@@ -534,6 +534,38 @@
   margin-bottom: 18px;
 }
 
+.db-financial-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.db-financial-stat {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 16px;
+}
+
+.db-financial-stat > span {
+  color: var(--navy-60);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.db-financial-stat > strong {
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 4vw, 1.35rem);
+  letter-spacing: -0.03em;
+}
+
+.db-financial-stat > small {
+  color: var(--navy-40);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
 .db-wallet-summary > div,
 .db-wallet-hero > div {
   display: grid;

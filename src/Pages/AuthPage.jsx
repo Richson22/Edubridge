@@ -66,9 +66,17 @@ export default function AuthPage({ mode }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setNotice("");
-    setSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
+    if (
+      isRegister &&
+      formData.get("password") !== formData.get("confirmPassword")
+    ) {
+      setNotice("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
     const credentials = {
       email: formData.get("email"),
       password: formData.get("password"),
@@ -226,6 +234,21 @@ export default function AuthPage({ mode }) {
                 </button>
               </div>
             </div>
+
+            {isRegister && (
+              <div className="eb-auth-field">
+                <label htmlFor="confirm-password">Confirm password</label>
+                <input
+                  autoComplete="new-password"
+                  id="confirm-password"
+                  minLength={8}
+                  name="confirmPassword"
+                  placeholder="Enter your password again"
+                  required
+                  type="password"
+                />
+              </div>
+            )}
 
             {!isRegister && (
               <div className="eb-auth-login-options">
